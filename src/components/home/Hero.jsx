@@ -9,7 +9,7 @@ export default function Hero() {
     <section className="hero">
       <div className="hero__bg" aria-hidden="true">
         <img
-          src="/images/hero/hero.webp"
+          src="/images/hero/hero-tent-night.webp"
           alt=""
           loading="eager"
           decoding="async"
