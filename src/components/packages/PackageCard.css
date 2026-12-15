@@ -102,11 +102,6 @@
   text-decoration: line-through;
 }
 
-.package-card__save {
-  color: var(--color-success);
-  font-weight: 700;
-}
-
 .package-card__tagline {
   color: var(--color-text-light);
   margin: 0;
