@@ -3,7 +3,7 @@
 // Price and the "includes" list come from the package's items (packagePricing).
 import { withApi } from "../lib/server/http.js";
 import { prisma } from "../lib/server/prisma.js";
-import { packagePriceCents, packageIncludes } from "../src/lib/packagePricing.js";
+import { packagePriceCents, packageRegularCents, packageIncludes } from "../src/lib/packagePricing.js";
 
 export default withApi({
   async GET() {
@@ -16,6 +16,8 @@ export default withApi({
       slug: p.slug,
       name: p.name,
       priceCents: packagePriceCents(p),
+      regularCents: packageRegularCents(p.items), // the items bought separately
+
       image: p.image,
       includes: packageIncludes(p),
       badge: p.badge,

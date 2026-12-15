@@ -6,6 +6,8 @@ import { packageEntry } from "../../store/cart";
 import "./PackageCard.css";
 
 export default function PackageCard({ pkg, featured = false }) {
+  // Savings vs. renting the same items separately (only shown when there are some).
+  const savingsCents = (pkg.regularCents ?? 0) - pkg.priceCents;
   return (
     <article className={clsx("package-card", featured && "package-card--featured")}>
       <div className="package-card__media">
@@ -23,6 +25,13 @@ export default function PackageCard({ pkg, featured = false }) {
             <span className="package-card__price-suffix">/ day</span>
           </p>
         </header>
+
+        {savingsCents > 0 && (
+          <p className="package-card__savings">
+            <span className="package-card__regular">{formatPrice(pkg.regularCents / 100)}</span>
+            <span className="package-card__save">Save {formatPrice(savingsCents / 100)}</span>
+          </p>
+        )}
 
         {pkg.tagline && <p className="package-card__tagline">{pkg.tagline}</p>}
 
