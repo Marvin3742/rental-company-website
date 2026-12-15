@@ -18,7 +18,11 @@ export default function PopularRentals() {
       .then((all) => {
         if (cancelled) return;
         const bySlug = new Map(all.map((p) => [p.slug, p]));
-        setItems(copy.slugs.map((s) => bySlug.get(s)).filter(Boolean));
+        setItems(
+          copy.items
+            .filter(({ slug }) => bySlug.has(slug))
+            .map(({ slug, quantity = 1 }) => ({ ...bySlug.get(slug), addQuantity: quantity }))
+        );
       })
       .catch(() => !cancelled && setItems([]));
     return () => {
@@ -35,7 +39,7 @@ export default function PopularRentals() {
 
         <div className="popular__grid">
           {items === null
-            ? copy.slugs.map((s) => <div key={s} className="popular__card popular__card--loading" aria-hidden="true" />)
+            ? copy.items.map(({ slug }) => <div key={slug} className="popular__card popular__card--loading" aria-hidden="true" />)
             : items.map((item) => (
                 <article key={item.slug} className="popular__card">
                   <Link to="/rentals" className="popular__media" tabIndex={-1} aria-hidden="true">
@@ -51,9 +55,14 @@ export default function PopularRentals() {
                     </p>
                     <AddToCartButton
                       entry={productEntry(item)}
+                      quantity={item.addQuantity}
                       size="sm"
                       className="popular__cta"
-                      ariaLabel={`Add ${item.name} to cart`}
+                      ariaLabel={
+                        item.addQuantity > 1
+                          ? `Add ${item.addQuantity} ${item.name} to cart`
+                          : `Add ${item.name} to cart`
+                      }
                     />
                   </div>
                 </article>
