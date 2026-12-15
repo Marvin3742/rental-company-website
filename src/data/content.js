@@ -61,7 +61,7 @@ export const popularRentalsSection = {
   items: [
     { slug: "tent20x20" },
     { slug: "chair", quantity: 20 },
-    { slug: "baja-splash-18ft" },
+    { slug: "35ft-cayman-shark-attack-dual-lane-slip-n-slide" },
   ],
   cta:   "See all",
 };
