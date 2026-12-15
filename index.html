@@ -12,14 +12,26 @@
     />
     <title>Solimar Event Rentals</title>
 
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-NF7TYV70D2"></script>
+    <!-- Google tag (gtag.js). A browser that has opened /admin (the owner's own
+         devices) is left out of Analytics and Ads: the tag never loads for it.
+         src/lib/analytics.js sets and honors the same "solimar_internal" flag. -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-NF7TYV70D2');
+      (function () {
+        var internal = location.pathname.indexOf('/admin') === 0;
+        try {
+          if (internal) localStorage.setItem('solimar_internal', '1');
+          else internal = localStorage.getItem('solimar_internal') === '1';
+        } catch (e) {}
+        if (internal) return;
+        var tag = document.createElement('script');
+        tag.async = true;
+        tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-NF7TYV70D2';
+        document.head.appendChild(tag);
+        gtag('js', new Date());
+        gtag('config', 'G-NF7TYV70D2');
+      })();
     </script>
 
     <script type="application/ld+json">

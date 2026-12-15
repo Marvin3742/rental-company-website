@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { adminMe, adminLogout } from "../../lib/admin";
+import { markInternalBrowser } from "../../lib/analytics";
 import AdminLogin from "./AdminLogin";
 import BookingsPanel from "./BookingsPanel";
 import InventoryPanel from "./InventoryPanel";
@@ -22,6 +23,9 @@ export default function AdminApp() {
   const [auth, setAuth] = useState("checking"); // checking | authed | anon
   const [email, setEmail] = useState("");
   const [tab, setTab] = useState("bookings");
+
+  // Keep the owner's own devices out of Analytics and Ads.
+  useEffect(() => markInternalBrowser(), []);
 
   useEffect(() => {
     adminMe()

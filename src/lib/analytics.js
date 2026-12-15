@@ -17,10 +17,16 @@ const CLICK_ID_TYPES = ["gclid", "gbraid", "wbraid"];
 const CLICK_ID_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const ENHANCED_KEY = "solimar_ec"; // email/phone for enhanced conversions, sessionStorage only
 const conversionKey = (bookingId) => `solimar_conv_${bookingId}`;
+// Set on any browser that opens /admin, i.e. the owner's own devices, which are
+// then left out of Analytics and Ads. index.html checks it before loading gtag.js.
+const INTERNAL_KEY = "solimar_internal";
+const GA4_ID = "G-NF7TYV70D2"; // as in index.html
 
 function gtag(...args) {
   try {
-    if (typeof window !== "undefined" && typeof window.gtag === "function") window.gtag(...args);
+    if (typeof window !== "undefined" && typeof window.gtag === "function" && !isInternalBrowser()) {
+      window.gtag(...args);
+    }
   } catch {
     /* tracking must never break the site */
   }
@@ -44,6 +50,25 @@ function setItem(area, key, value) {
 function removeItem(area, key) {
   try {
     window[area].removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
+function isInternalBrowser() {
+  return getItem("localStorage", INTERNAL_KEY) === "1";
+}
+
+/**
+ * Called when the admin opens: leave this browser out of Analytics and Ads from
+ * now on. The flag covers future page loads; ga-disable stops the tag that may
+ * already be running on this one (if the visit started on a public page).
+ */
+export function markInternalBrowser() {
+  setItem("localStorage", INTERNAL_KEY, "1");
+  try {
+    window[`ga-disable-${GA4_ID}`] = true;
+    if (ADS_ID) window[`ga-disable-${ADS_ID}`] = true;
   } catch {
     /* ignore */
   }
