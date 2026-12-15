@@ -13,6 +13,7 @@ import { startCheckout, fetchDeliveryQuote, fetchDiscountQuote } from "../lib/ch
 import { useSettings } from "../lib/settings";
 import { settingsCopy } from "../lib/settingsCopy";
 import { computeSmallOrderFee } from "../lib/smallOrderFee";
+import { computeSalesTax, formatTaxRate } from "../lib/salesTax";
 import { trackBeginCheckout, getClickId, rememberCustomerForConversion } from "../lib/analytics";
 import { business, checkoutNotice } from "../data/content";
 import "./CheckoutPage.css";
@@ -163,9 +164,13 @@ export default function CheckoutPage() {
   const deliverable = quoteStatus === "loaded" && quote?.serviceable;
   const deliveryFeeCents = deliverable ? quote.feeCents : 0;
   const discountCents = discount?.discountCents ?? 0;
-  // Display only — the server recomputes both from DB prices at checkout.
+  // Display only — the server recomputes all of these from DB prices at checkout.
   const smallOrderFeeCents = computeSmallOrderFee(subtotal, settings);
-  const totalCents = Math.max(0, subtotal + deliveryFeeCents + smallOrderFeeCents - discountCents);
+  const preTaxCents = Math.max(0, subtotal + deliveryFeeCents + smallOrderFeeCents - discountCents);
+  // Sales tax rate comes with the delivery quote (it depends on the county).
+  const taxRateBps = deliverable ? quote.taxRateBps : null;
+  const taxCents = taxRateBps ? computeSalesTax(preTaxCents, taxRateBps) : 0;
+  const totalCents = preTaxCents + taxCents;
   const depositCents = depositPct == null ? null : Math.round((totalCents * depositPct) / 100); // $0 when off
   const payNowCents = paymentMode === "FULL" ? totalCents : depositCents;
   const balanceCents = totalCents - payNowCents;
@@ -552,10 +557,6 @@ export default function CheckoutPage() {
                   <span>{formatCents(smallOrderFeeCents)}</span>
                 </div>
               )}
-              <div className="checkout-summary__line checkout-summary__line--muted">
-                <span>Tax</span>
-                <span>Calculated at payment</span>
-              </div>
             </div>
 
             {quoteStatus === "loaded" && quote && !quote.serviceable && (
@@ -605,6 +606,18 @@ export default function CheckoutPage() {
                 <p className="checkout-summary__error">{discountError}</p>
               )}
             </div>
+
+            {taxRateBps ? (
+              <div className="checkout-summary__line">
+                <span>Sales tax ({formatTaxRate(taxRateBps)})</span>
+                <span>{formatCents(taxCents)}</span>
+              </div>
+            ) : (
+              <div className="checkout-summary__line">
+                <span>Sales tax</span>
+                <span className="checkout-summary__muted">enter address</span>
+              </div>
+            )}
 
             <div className="checkout-summary__row">
               <span>Due now</span>

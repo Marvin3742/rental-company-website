@@ -8,11 +8,13 @@ export default function Hero() {
   return (
     <section className="hero">
       <div className="hero__bg" aria-hidden="true">
+        {/* If you change this image, change the preload in index.html too. */}
         <img
           src="/images/hero/hero-tent-night.webp"
           alt=""
           loading="eager"
           decoding="async"
+          fetchPriority="high"
         />
       </div>
 

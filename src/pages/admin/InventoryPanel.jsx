@@ -87,27 +87,33 @@ export default function InventoryPanel() {
 function InventoryCalendar() {
   const [month, setMonth] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState(() => new Date());
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    // Fetch the visible month, padded a week each side so adjacent-month cells tint too.
+  // The visible month, padded a week each side so adjacent-month cells tint too.
+  const { from, to } = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
     const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
-    const from = toISODate(new Date(first.getFullYear(), first.getMonth(), first.getDate() - 7));
-    const to = toISODate(new Date(last.getFullYear(), last.getMonth(), last.getDate() + 7));
+    return {
+      from: toISODate(new Date(first.getFullYear(), first.getMonth(), first.getDate() - 7)),
+      to: toISODate(new Date(last.getFullYear(), last.getMonth(), last.getDate() + 7)),
+    };
+  }, [month]);
+  const rangeKey = `${from}:${to}`;
+  // Last response, tagged with the range it's for: loading = no answer yet for
+  // the current range (the previous month's data stays up meanwhile).
+  const [result, setResult] = useState({ key: null, data: null, error: null });
+
+  useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     getInventoryAvailability(from, to)
-      .then((d) => !cancelled && setData(d))
-      .catch((e) => !cancelled && setError(e.message))
-      .finally(() => !cancelled && setLoading(false));
+      .then((d) => !cancelled && setResult({ key: `${from}:${to}`, data: d, error: null }))
+      .catch((e) => !cancelled && setResult((r) => ({ key: `${from}:${to}`, data: r.data, error: e.message })));
     return () => {
       cancelled = true;
     };
-  }, [month]);
+  }, [from, to]);
+
+  const loading = result.key !== rangeKey;
+  const data = result.data;
+  const error = loading ? null : result.error;
 
   const { fullDates, partialDates } = useMemo(() => {
     const full = [];

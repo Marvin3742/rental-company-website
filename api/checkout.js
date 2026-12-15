@@ -11,18 +11,21 @@ import { getStripe } from "../lib/server/stripe.js";
 import { prisma } from "../lib/server/prisma.js";
 import { rateLimit, clientIp } from "../lib/server/rate-limit.js";
 import { sendBookingEmails } from "../lib/server/email.js";
+import { formatTaxRate } from "../src/lib/salesTax.js";
 
 const SITE_URL = process.env.VITE_SITE_URL || "http://localhost:5173";
-const TAX_ENABLED = process.env.STRIPE_TAX_ENABLED === "true";
 
 const lineItem = (name, cents) => ({
   price_data: { currency: "usd", product_data: { name }, unit_amount: cents },
   quantity: 1,
 });
 
+// Sales tax is our own calculation (createBookingHold, delivery county's rate),
+// charged as its own line rather than through Stripe Tax, so it also covers
+// deposits' balances and pay-on-delivery reservations.
 function buildLineItems(hold) {
-  // The deposit is a share of the whole total (small-order fee included), so it
-  // stays one line.
+  // The deposit is a share of the whole total (small-order fee and tax
+  // included), so it stays one line.
   if (hold.paymentMode === "DEPOSIT") {
     return [
       {
@@ -40,12 +43,13 @@ function buildLineItems(hold) {
   // Rather than pull in Stripe's own Coupon API to reconcile that, just charge
   // a single lump sum — our own confirmation email still itemizes in full. The
   // small-order fee isn't discountable, so it keeps its own line.
+  const taxLine = hold.taxCents > 0 ? [lineItem(`Sales tax (${formatTaxRate(hold.taxRateBps)})`, hold.taxCents)] : [];
   if (hold.discountCents > 0) {
     const items = [
-      lineItem("Solimar Event Rentals — order total (discount applied)", hold.chargeNowCents - hold.smallOrderFeeCents),
+      lineItem("Solimar Event Rentals — order total (discount applied)", hold.totalCents - hold.smallOrderFeeCents),
     ];
     if (hold.smallOrderFeeCents > 0) items.push(lineItem("Small order fee", hold.smallOrderFeeCents));
-    return items;
+    return [...items, ...taxLine];
   }
   const items = hold.displayLines.map((dl) => ({
     price_data: {
@@ -57,7 +61,7 @@ function buildLineItems(hold) {
   }));
   if (hold.deliveryFeeCents > 0) items.push(lineItem("Delivery & setup", hold.deliveryFeeCents));
   if (hold.smallOrderFeeCents > 0) items.push(lineItem("Small order fee", hold.smallOrderFeeCents));
-  return items;
+  return [...items, ...taxLine];
 }
 
 export default withApi({
@@ -115,7 +119,6 @@ export default withApi({
       success_url: `${SITE_URL}/booking/success?b=${booking.id}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${SITE_URL}/booking/cancelled?b=${booking.id}`,
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
-      ...(TAX_ENABLED ? { automatic_tax: { enabled: true }, billing_address_collection: "required" } : {}),
     });
 
     await prisma.booking.update({

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { listProducts, listAdminPackages, createManualBooking } from "../../lib/admin";
 import { formatCents } from "../../lib/format";
+import { MANUAL_TAX_COUNTIES, taxRateBpsForCounty, computeSalesTax, formatTaxRate } from "../../lib/salesTax";
 
 const PAYMENT_METHODS = [
   { value: "cash", label: "Cash" },
@@ -29,7 +30,8 @@ const blankForm = () => ({
   deliveryFee: "0",
   lines: [{ ...BLANK_LINE }],
   discount: "0",
-  tax: "0",
+  taxMode: "none", // "none" | a county from MANUAL_TAX_COUNTIES | "custom"
+  tax: "0", // custom tax amount ($), used when taxMode is "custom"
   amountPaid: "0",
   paymentMethod: "cash",
   status: "UPCOMING",
@@ -92,7 +94,14 @@ export default function ManualBookingForm({ onCreated }) {
   // Off the whole order before tax; items keep their regular prices so the
   // receipt shows the regular total and then the discount.
   const discountCents = dollarsToCents(form.discount);
-  const taxCents = dollarsToCents(form.tax);
+  // Sales tax: pick the delivery county to calculate it on the whole order
+  // (after the discount), or type an amount.
+  const taxCents =
+    form.taxMode === "custom"
+      ? dollarsToCents(form.tax)
+      : MANUAL_TAX_COUNTIES.includes(form.taxMode)
+        ? computeSalesTax(subtotalCents + feeCents - discountCents, taxRateBpsForCounty(form.taxMode))
+        : 0;
   const totalCents = subtotalCents + feeCents - discountCents + taxCents;
   const paidCents = dollarsToCents(form.amountPaid);
   const balanceDueCents = Math.max(0, totalCents - paidCents);
@@ -261,9 +270,23 @@ export default function ManualBookingForm({ onCreated }) {
           />
         </label>
         <label>
-          Tax ($)
-          <input type="number" min="0" step="0.01" value={form.tax} onChange={setField("tax")} />
+          Sales tax
+          <select value={form.taxMode} onChange={setField("taxMode")}>
+            <option value="none">No tax</option>
+            {MANUAL_TAX_COUNTIES.map((c) => (
+              <option key={c} value={c}>
+                {c} County ({formatTaxRate(taxRateBpsForCounty(c))})
+              </option>
+            ))}
+            <option value="custom">Custom amount</option>
+          </select>
         </label>
+        {form.taxMode === "custom" && (
+          <label>
+            Tax ($)
+            <input type="number" min="0" step="0.01" value={form.tax} onChange={setField("tax")} />
+          </label>
+        )}
         <label>
           Amount paid ($)
           <input type="number" min="0" step="0.01" value={form.amountPaid} onChange={setField("amountPaid")} />

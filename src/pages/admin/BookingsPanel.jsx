@@ -359,7 +359,7 @@ function BookingCard({ booking: b, onUpdated, onDeleted }) {
             {formatCents(b.totalCents)}
             {b.smallOrderFeeCents > 0 ? `, incl. ${formatCents(b.smallOrderFeeCents)} small-order fee` : ""}
             {b.discountCents > 0 ? ` after ${formatCents(b.discountCents)} off` : ""}
-            {/* Web bookings: totalCents excludes tax (tax is bolted on by the Stripe webhook).
+            {/* Web bookings: totalCents excludes tax (taxCents is stored beside it).
                 Manual bookings: tax is folded into totalCents up front — don't double-count it. */}
             {b.source === "WEB" && b.taxCents ? ` (+${formatCents(b.taxCents)} tax)` : ""}
             <br />

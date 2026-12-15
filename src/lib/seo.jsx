@@ -1,7 +1,9 @@
 import { Helmet } from "react-helmet-async";
 import { business } from "../data/business";
 
-const SITE_URL = "https://solimareventrentals.com"; 
+// The www host is the real one (the bare domain redirects to it), so canonical
+// URLs point straight at it.
+const SITE_URL = "https://www.solimareventrentals.com";
 
 export default function SeoHead({ title, description, path = "/", image }) {
   const url = `${SITE_URL}${path}`;

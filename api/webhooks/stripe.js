@@ -74,7 +74,10 @@ async function confirmBooking(session) {
   if (booking.status !== "PENDING" && booking.status !== "EXPIRED") return;
 
   const amountPaid = session.amount_total ?? 0;
-  const taxCents = session.total_details?.amount_tax ?? 0;
+  // Sales tax is calculated at checkout and already stored on the booking.
+  // Sessions created while Stripe Tax was still on carry their tax here instead.
+  const stripeTaxCents = session.total_details?.amount_tax ?? 0;
+  const taxCents = stripeTaxCents > 0 ? stripeTaxCents : booking.taxCents;
   const grand = booking.totalCents + taxCents;
   const balanceDue = booking.paymentMode === "DEPOSIT" ? Math.max(0, grand - amountPaid) : 0;
 

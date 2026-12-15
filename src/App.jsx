@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import Layout from "./components/layout/Layout";
@@ -10,9 +11,11 @@ import CheckoutPage from "./pages/CheckoutPage";
 import BookingSuccessPage from "./pages/BookingSuccessPage";
 import BookingCancelledPage from "./pages/BookingCancelledPage";
 import PrivacyPage from "./pages/PrivacyPage";
-import AdminApp from "./pages/admin/AdminApp";
 import UnderConstructionPage from "./pages/UnderConstructionPage";
 import { features } from "./data/content";
+
+// Admin is loaded only when /admin is opened, so customers don't download it.
+const AdminApp = lazy(() => import("./pages/admin/AdminApp"));
 
 const UNDER_CONSTRUCTION = false;
 
@@ -29,7 +32,14 @@ export default function App() {
     <HelmetProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/admin/*" element={<AdminApp />} />
+          <Route
+            path="/admin/*"
+            element={
+              <Suspense fallback={null}>
+                <AdminApp />
+              </Suspense>
+            }
+          />
           <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/rentals" element={<RentalsPage />} />

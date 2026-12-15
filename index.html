@@ -34,13 +34,26 @@
       })();
     </script>
 
+    <script>
+      // Start downloading the homepage photo before the app's JavaScript has
+      // loaded (same file as in src/components/home/Hero.jsx; change both).
+      if (location.pathname === '/') {
+        var heroPreload = document.createElement('link');
+        heroPreload.rel = 'preload';
+        heroPreload.as = 'image';
+        heroPreload.href = '/images/hero/hero-tent-night.webp';
+        heroPreload.fetchPriority = 'high';
+        document.head.appendChild(heroPreload);
+      }
+    </script>
+
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "LocalBusiness",
         "name": "Solimar Event Rentals",
-        "image": "https://solimareventrentals.com/images/hero/hero.webp",
-        "url": "https://solimareventrentals.com",
+        "image": "https://www.solimareventrentals.com/images/hero/hero-tent-night.webp",
+        "url": "https://www.solimareventrentals.com",
         "telephone": "+1-305-735-1242",
         "email": "solimareventrentals88@gmail.com",
         "address": {
@@ -51,7 +64,7 @@
         },
         "areaServed": ["Naples", "Bonita Springs", "Marco Island"],
         "priceRange": "$$",
-        "openingHours": "Mo-Sa 08:00-19:00"
+        "openingHours": "Mo-Su 08:00-19:00"
       }
     </script>
   </head>
