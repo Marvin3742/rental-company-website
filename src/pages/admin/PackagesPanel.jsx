@@ -8,12 +8,20 @@ import {
   uploadInventoryImage,
 } from "../../lib/admin";
 import { compressToWebp } from "../../lib/image";
+import { formatCents } from "../../lib/format";
+import {
+  PACKAGE_DISCOUNT_OPTIONS,
+  DEFAULT_PACKAGE_DISCOUNT,
+  packageRegularCents,
+  discountedPackageCents,
+  packageIncludes,
+} from "../../lib/packagePricing";
 
 const BLANK = {
   name: "",
-  price: "",
+  discount: String(DEFAULT_PACKAGE_DISCOUNT), // a % from PACKAGE_DISCOUNT_OPTIONS, or "custom"
+  price: "", // custom price ($), used only when discount is "custom"
   image: "",
-  includesText: "",
   badge: "",
   tagline: "",
   active: true,
@@ -23,9 +31,9 @@ const BLANK = {
 
 const formFromPkg = (pkg) => ({
   name: pkg.name,
-  price: (pkg.priceCents / 100).toString(),
+  discount: pkg.discountPct == null ? "custom" : String(pkg.discountPct),
+  price: (pkg.customPriceCents / 100).toString(),
   image: pkg.image || "",
-  includesText: (pkg.includesDisplay || []).join("\n"),
   badge: pkg.badge || "",
   tagline: pkg.tagline || "",
   active: pkg.active,
@@ -35,12 +43,9 @@ const formFromPkg = (pkg) => ({
 
 const toPayload = (form) => ({
   name: form.name,
-  priceCents: Math.round(parseFloat(form.price || "0") * 100),
+  discountPct: form.discount === "custom" ? null : Number(form.discount),
+  ...(form.discount === "custom" ? { priceCents: Math.round(parseFloat(form.price || "0") * 100) } : {}),
   image: form.image || null,
-  includesDisplay: form.includesText
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean),
   badge: form.badge || null,
   tagline: form.tagline || null,
   items: form.items
@@ -147,6 +152,49 @@ function PackageImage({ value, onChange, nameHint }) {
   );
 }
 
+/** The form's items as the pricing helpers expect them: valid rows only, the
+ * same product merged (as the server does), each with its current product. */
+function pricedItems(formItems, products) {
+  const productById = new Map(products.map((p) => [p.id, p]));
+  const qtyById = new Map();
+  for (const it of formItems) {
+    const qty = parseInt(it.quantity, 10);
+    if (!it.productId || !(qty > 0) || !productById.has(it.productId)) continue;
+    qtyById.set(it.productId, (qtyById.get(it.productId) ?? 0) + qty);
+  }
+  return [...qtyById].map(([id, quantity]) => ({ quantity, product: productById.get(id) }));
+}
+
+// Live preview of what the card will show, worked out the same way as the site.
+function PackagePreview({ form, products }) {
+  const items = pricedItems(form.items, products);
+  const regular = packageRegularCents(items);
+  const custom = form.discount === "custom";
+  const pct = Number(form.discount);
+  const price = custom ? Math.round(parseFloat(form.price || "0") * 100) : discountedPackageCents(regular, pct);
+  const lines = packageIncludes({ items });
+
+  return (
+    <div className="admin-pkg__preview">
+      <span className="admin-pkg__preview-title">On the package card</span>
+      {lines.length > 0 ? (
+        <ul>
+          {lines.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="admin-muted">Add items below — each one is listed here.</p>
+      )}
+      <p className="admin-pkg__preview-price">
+        Items at regular prices {formatCents(regular)}
+        {custom ? " · custom price " : pct > 0 ? ` · ${pct}% off, nearest $5 → ` : " · no discount → "}
+        <strong>{formatCents(price)}</strong>
+      </p>
+    </div>
+  );
+}
+
 // Shared fields for both the add form and the per-package editor.
 function PackageFields({ form, setForm, products }) {
   const set = (k) => (e) => setForm((s) => ({ ...s, [k]: e.target.value }));
@@ -154,6 +202,15 @@ function PackageFields({ form, setForm, products }) {
     setForm((s) => ({ ...s, items: s.items.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)) }));
   const addRow = () => setForm((s) => ({ ...s, items: [...s.items, { productId: "", quantity: "1" }] }));
   const removeRow = (i) => setForm((s) => ({ ...s, items: s.items.filter((_, idx) => idx !== i) }));
+  // Switching to a custom price starts from the current price, not a blank field.
+  const setDiscount = (e) => {
+    const discount = e.target.value;
+    setForm((s) => {
+      if (discount !== "custom" || s.discount === "custom") return { ...s, discount };
+      const current = discountedPackageCents(packageRegularCents(pricedItems(s.items, products)), Number(s.discount));
+      return { ...s, discount, price: (current / 100).toString() };
+    });
+  };
 
   return (
     <div className="admin-pkg__fields">
@@ -163,9 +220,22 @@ function PackageFields({ form, setForm, products }) {
           <input value={form.name} onChange={set("name")} required />
         </label>
         <label>
-          Price ($)
-          <input type="number" min="0" step="0.01" value={form.price} onChange={set("price")} required />
+          Discount
+          <select value={form.discount} onChange={setDiscount}>
+            {PACKAGE_DISCOUNT_OPTIONS.map((pct) => (
+              <option key={pct} value={String(pct)}>
+                {pct === 0 ? "No discount" : `${pct}% off the items`}
+              </option>
+            ))}
+            <option value="custom">Custom price</option>
+          </select>
         </label>
+        {form.discount === "custom" && (
+          <label>
+            Custom price ($)
+            <input type="number" min="0" step="0.01" value={form.price} onChange={set("price")} required />
+          </label>
+        )}
         <label>
           Badge (optional)
           <input value={form.badge} onChange={set("badge")} placeholder="e.g. Most popular" />
@@ -189,18 +259,8 @@ function PackageFields({ form, setForm, products }) {
         />
       </div>
 
-      <label className="admin-pkg__field">
-        <span>Included (one line each — shown on the card)</span>
-        <textarea
-          rows={4}
-          value={form.includesText}
-          onChange={set("includesText")}
-          placeholder={"20×30 Premium frame tent\n9 Tables\n72 Chairs"}
-        />
-      </label>
-
       <div className="admin-pkg__field">
-        <span>Bill of materials — what this package reserves</span>
+        <span>Items in this package (sets the price, the card&apos;s list and what gets reserved)</span>
         <div className="admin-pkg__bom">
           {form.items.length === 0 && (
             <p className="admin-muted">No items yet — add the products this package includes.</p>
@@ -233,6 +293,8 @@ function PackageFields({ form, setForm, products }) {
           </button>
         </div>
       </div>
+
+      <PackagePreview form={form} products={products} />
     </div>
   );
 }

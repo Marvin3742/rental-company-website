@@ -1,20 +1,23 @@
 // GET /api/packages → active packages for public display (name, price, image, includes…).
 // Makes the home + rentals pages reflect admin edits, just like /api/products.
+// Price and the "includes" list come from the package's items (packagePricing).
 import { withApi } from "../lib/server/http.js";
 import { prisma } from "../lib/server/prisma.js";
+import { packagePriceCents, packageIncludes } from "../src/lib/packagePricing.js";
 
 export default withApi({
   async GET() {
     const packages = await prisma.package.findMany({
       where: { active: true },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      include: { items: { include: { product: true } } },
     });
     return packages.map((p) => ({
       slug: p.slug,
       name: p.name,
-      priceCents: p.priceCents,
+      priceCents: packagePriceCents(p),
       image: p.image,
-      includes: Array.isArray(p.includesDisplay) ? p.includesDisplay : [],
+      includes: packageIncludes(p),
       badge: p.badge,
       tagline: p.tagline,
     }));

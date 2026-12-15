@@ -93,9 +93,10 @@ model Package {
   id              String   @id @default(cuid())
   slug            String   @unique // = content.js package id (e.g. "Package_1")
   name            String
-  priceCents      Int
+  priceCents      Int // custom price when discountPct is null; otherwise kept in step with the items
+  discountPct     Int? // price = items at regular prices less this %, nearest $5 (src/lib/packagePricing.js); null = custom price
   image           String?
-  includesDisplay Json? // original human-readable `includes` strings, verbatim for marketing
+  includesDisplay Json? // legacy hand-written `includes` lines; the card now lists the items (used only if a package has none)
   badge           String?
   tagline         String?
   sortOrder       Int      @default(0) // display order on the rentals page, ascending
