@@ -51,6 +51,17 @@ export const hero = {
 };
 
 
+// ─── Home — Popular rentals section ──────────────────────────────────────────
+// `slugs` picks which catalog items show, in this order (slugs from the admin
+// Products tab). Items that are missing or inactive are skipped.
+
+export const popularRentalsSection = {
+  title: "Popular Rentals",
+  slugs: ["tent20x20", "chair", "baja-splash-18ft"],
+  cta:   "See all",
+};
+
+
 // ─── Home — Featured Packages section ────────────────────────────────────────
 
 export const featuredPackagesSection = {

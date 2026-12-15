@@ -1,5 +1,6 @@
 import SeoHead from "../lib/seo";
 import Hero from "../components/home/Hero";
+import PopularRentals from "../components/home/PopularRentals";
 import GalleryPreview from "../components/home/GalleryPreview";
 import { features } from "../data/content";
 
@@ -11,6 +12,7 @@ export default function HomePage() {
         path="/"
       />
       <Hero />
+      <PopularRentals />
       {features.showGallery && <GalleryPreview />}
     </>
   );
