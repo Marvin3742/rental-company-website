@@ -9,12 +9,19 @@ import ConfirmDialog from "../components/ui/ConfirmDialog";
 import { useCart, selectSubtotalCents } from "../store/cart";
 import { formatCents } from "../lib/format";
 import { checkCartAvailability, toISODate, formatDateLong } from "../lib/availability";
-import { startCheckout, fetchDeliveryQuote, fetchDiscountQuote } from "../lib/checkout";
+import { startCheckout, fetchDeliveryQuote, fetchDiscountQuote, saveLeadDraft, getLeadId } from "../lib/checkout";
 import { useSettings } from "../lib/settings";
 import { settingsCopy } from "../lib/settingsCopy";
 import { computeSmallOrderFee } from "../lib/smallOrderFee";
 import { computeSalesTax, formatTaxRate } from "../lib/salesTax";
-import { trackBeginCheckout, getClickId, rememberCustomerForConversion } from "../lib/analytics";
+import {
+  trackBeginCheckout,
+  trackCheckoutStep,
+  trackCheckoutError,
+  getClickId,
+  getUtm,
+  rememberCustomerForConversion,
+} from "../lib/analytics";
 import { business, checkoutNotice } from "../data/content";
 import "./CheckoutPage.css";
 
@@ -40,6 +47,8 @@ const buildTimeOptions = (startMins, endMins) => {
 
 // Drop-off and pickup both run 6:30 AM – 3:00 PM.
 const DROPOFF_OPTIONS = buildTimeOptions(6 * 60 + 30, 15 * 60);
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const hasPhone = (v) => v.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10;
 const PICKUP_OPTIONS = buildTimeOptions(6 * 60 + 30, 15 * 60);
 
 export default function CheckoutPage() {
@@ -95,6 +104,49 @@ export default function CheckoutPage() {
     trackBeginCheckout(items, subtotal);
   }, [items, subtotal]);
 
+  // GA4 funnel steps and errors, each sent at most once per visit to checkout.
+  const sentEvents = useRef(new Set());
+  const once = (key, send) => {
+    if (sentEvents.current.has(key)) return;
+    sentEvents.current.add(key);
+    send();
+  };
+  const step = (name, extra) => once(name, () => trackCheckoutStep(name, items, subtotal, extra));
+  const fail = (reason) => once(`error:${reason}`, () => trackCheckoutError(reason));
+
+  const contactOk = EMAIL_RE.test(form.email.trim()) || hasPhone(form.phone);
+  useEffect(() => {
+    if (contactOk) step("add_contact_info");
+  }, [contactOk]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (quoteStatus === "loaded" && quote?.serviceable) step("add_shipping_info");
+    else if (quoteStatus === "loaded" && quote) fail(quote.reason === "too_far" ? "out_of_area" : "address_error");
+    else if (quoteStatus === "error") fail("address_error");
+  }, [quoteStatus, quote]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Save the checkout as a lead once there's an email or phone, so the owner can
+  // follow up if the customer doesn't finish. Debounced while they type.
+  const selectedISO = selectedDate ? toISODate(selectedDate) : null;
+  const cartKey = items.map((i) => `${i.kind}:${i.slug}:${i.quantity}`).join(",");
+  useEffect(() => {
+    if (!contactOk || items.length === 0) return;
+    const timer = setTimeout(() => {
+      saveLeadDraft({
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        city: form.city,
+        zip: form.zip,
+        eventDate: selectedISO ?? undefined,
+        lines: items.map((i) => ({ kind: i.kind, slug: i.slug, quantity: i.quantity })),
+        clickId: getClickId(),
+        utm: getUtm(),
+      });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [contactOk, form.name, form.email, form.phone, form.city, form.zip, selectedISO, cartKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Quote the delivery fee once the address is complete (debounced).
   useEffect(() => {
     const parts = { street: form.street, city: form.city, state: form.state, zip: form.zip };
@@ -140,6 +192,8 @@ export default function CheckoutPage() {
       .then((result) => {
         setAvail(result);
         setAvailStatus("loaded");
+        if (result.bookable) step("checkout_date_selected");
+        else fail("date_unavailable");
       })
       .catch((err) => {
         setAvailError(err.message);
@@ -184,6 +238,7 @@ export default function CheckoutPage() {
     setDiscountError(null);
     try {
       const result = await fetchDiscountQuote({ code, subtotalCents: subtotal, deliveryFeeCents });
+      if (!result.valid) fail("discount_invalid");
       if (result.valid) {
         setDiscount({ code, discountCents: result.discountCents, kind: result.kind, value: result.value });
         setDiscountStatus("applied");
@@ -225,6 +280,7 @@ export default function CheckoutPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!canContinue) return;
+    step("reserve_click", { payment_type: paymentMode });
     // A reservation books the date with nothing paid and no Stripe page to
     // review first, so the customer confirms it in a dialog before it's placed.
     if (paymentMode === "RESERVE") setConfirmingReserve(true);
@@ -255,11 +311,13 @@ export default function CheckoutPage() {
         paymentMode,
         discountCode: discountStatus === "applied" ? discount?.code : undefined,
         clickId: getClickId(),
+        leadId: getLeadId(),
       });
       rememberCustomerForConversion({ email: form.email, phone: form.phone });
       window.location.href = url; // Stripe Checkout, or straight to the success page for a reservation
     } catch (err) {
       setConfirmingReserve(false); // the error shows on the page, under the summary
+      fail(err.status === 409 && err.shortfalls?.length ? "sold_out" : "submit_error");
       if (err.status === 409 && !err.shortfalls?.length && discountStatus === "applied") {
         // Someone else claimed the code between preview and submit — drop it
         // so the customer isn't stuck retrying with a now-dead code.
@@ -419,6 +477,9 @@ export default function CheckoutPage() {
                   <span>Phone</span>
                   <input type="tel" autoComplete="tel" value={form.phone} onChange={update("phone")} required />
                 </label>
+                <p className="checkout-hint checkout-field--wide">
+                  We save your details as you go, so if you don’t finish booking we may reach out to help.
+                </p>
                 <label className="checkout-field checkout-field--wide">
                   <span>Street address</span>
                   <input type="text" autoComplete="address-line1" value={form.street} onChange={update("street")} required />

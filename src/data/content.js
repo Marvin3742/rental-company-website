@@ -262,13 +262,13 @@ export const checkoutNotice = {
 // from the business info above.
 
 export const privacyPolicy = {
-  lastUpdated: "2026-11-18",
+  lastUpdated: "2026-12-21",
   intro:
     "Solimar Event Rentals (\"we\", \"us\") is a family-owned party rental business in Naples, Florida. This policy explains what information we collect when you use solimareventrentals.com and how we use it.",
   sections: [
     {
       heading: "Information you give us",
-      body: "When you book, we collect your name, email address, phone number, delivery address, event date, delivery and pickup preferences, and any notes you add. We use this to deliver, set up and pick up your rentals, to contact you about your booking, and to keep business records.",
+      body: "When you book, we collect your name, email address, phone number, delivery address, event date, delivery and pickup preferences, and any notes you add. We use this to deliver, set up and pick up your rentals, to contact you about your booking, and to keep business records. Checkout saves your contact details and cart as you fill them in, so if you don't finish booking we may contact you once or twice to help or offer a discount. Just tell us if you'd rather we didn't.",
     },
     {
       heading: "Payments",

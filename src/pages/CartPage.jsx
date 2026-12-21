@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import SeoHead from "../lib/seo";
 import Container from "../components/ui/Container";
@@ -6,6 +7,7 @@ import { useCart, selectSubtotalCents } from "../store/cart";
 import { formatCents, formatCentsShort } from "../lib/format";
 import { useSettings } from "../lib/settings";
 import { computeSmallOrderFee } from "../lib/smallOrderFee";
+import { trackViewCart } from "../lib/analytics";
 import "./CartPage.css";
 
 export default function CartPage() {
@@ -16,6 +18,14 @@ export default function CartPage() {
   const settings = useSettings();
   const smallOrderFeeCents = computeSmallOrderFee(subtotal, settings);
   const navigate = useNavigate();
+
+  // GA4 funnel: once per visit to the cart with something in it.
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current || items.length === 0) return;
+    viewed.current = true;
+    trackViewCart(items, subtotal);
+  }, [items, subtotal]);
 
   return (
     <section className="cart-page">

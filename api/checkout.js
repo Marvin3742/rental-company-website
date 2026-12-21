@@ -4,6 +4,12 @@
 // Creates an oversell-safe hold, then a Stripe Checkout Session. Returns { url, bookingId }.
 // RESERVE (offered while deposits are off) skips Stripe: the booking is confirmed
 // on the spot and `url` points straight at the success page.
+// leadId? links the checkout's saved lead (see below) to the booking.
+//
+// POST /api/checkout { action:"draft", leadId?, name?, email?, phone?, eventDate?, city?, zip?,
+//                      lines?, clickId?, utm? }  → { leadId }
+// Saves the checkout as a lead once it has an email or phone, so abandoned
+// checkouts show up in Admin → Leads. Kept in this function (Vercel's 12-function cap).
 import { withApi } from "../lib/server/http.js";
 import { parseEventDate } from "../lib/server/availability.js";
 import { createBookingHold } from "../lib/server/booking.js";
@@ -12,6 +18,7 @@ import { prisma } from "../lib/server/prisma.js";
 import { rateLimit, clientIp } from "../lib/server/rate-limit.js";
 import { sendBookingEmails } from "../lib/server/email.js";
 import { formatTaxRate } from "../src/lib/salesTax.js";
+import { saveLeadDraft, linkLeadToBooking } from "../lib/server/leads.js";
 
 const SITE_URL = process.env.VITE_SITE_URL || "http://localhost:5173";
 
@@ -66,12 +73,18 @@ function buildLineItems(hold) {
 
 export default withApi({
   async POST(req, res) {
+    if (req.body?.action === "draft") {
+      // Called (debounced) as the customer types; generous but bounded.
+      rateLimit(`lead:${clientIp(req)}`, { max: 60, windowMs: 10 * 60 * 1000 });
+      return saveLeadDraft(req.body);
+    }
+
     // Every accepted request creates a 32-minute inventory hold (which also
     // counts toward the daily booking cap), so unthrottled spam could lock up
     // the calendar with fake holds. 15/10min is far above any real customer.
     rateLimit(`checkout:${clientIp(req)}`, { max: 15, windowMs: 10 * 60 * 1000 });
 
-    const { eventDate, lines, customer, paymentMode, discountCode, clickId } = req.body ?? {};
+    const { eventDate, lines, customer, paymentMode, discountCode, clickId, leadId } = req.body ?? {};
     // A reservation keeps its inventory until the owner cancels it (nothing paid,
     // no expiry), so allow far fewer of those per IP than 32-minute holds.
     if (paymentMode === "RESERVE") rateLimit(`reserve:${clientIp(req)}`, { max: 5, windowMs: 60 * 60 * 1000 });
@@ -93,6 +106,8 @@ export default withApi({
     }
 
     const { booking } = hold;
+    // Best-effort: a lead link must never fail a booking.
+    await linkLeadToBooking(leadId, booking.id).catch((err) => console.error("[lead] link failed:", err));
 
     // Reservation: already confirmed, nothing to collect online. Send the emails
     // the Stripe webhook would have sent (best-effort) and skip Stripe entirely.

@@ -39,13 +39,38 @@ const blankForm = () => ({
   adminNote: "",
 });
 
+/** The form pre-filled from a lead (Admin → Leads → "Convert to booking"). */
+const formFromLead = (lead) => {
+  const f = blankForm();
+  const lines = (lead.cart ?? [])
+    .filter((l) => l.slug && l.quantity > 0)
+    .map((l) => ({
+      kind: l.kind,
+      slug: l.slug,
+      quantity: String(l.quantity),
+      priceDollars: l.unitPriceCents ? (l.unitPriceCents / 100).toFixed(2) : "",
+    }));
+  return {
+    ...f,
+    eventDate: lead.eventDate || f.eventDate,
+    customerName: lead.name || "",
+    customerEmail: lead.email || "",
+    customerPhone: lead.phone || "",
+    address: [lead.city, lead.zip].filter(Boolean).join(", FL "),
+    lines: lines.length ? lines : f.lines,
+    adminNote: "Booked from a website lead",
+  };
+};
+
 /** Admin form for recording a booking made outside checkout (Facebook Marketplace
- * deals, phone bookings) or backfilling a past booking into the system. */
-export default function ManualBookingForm({ onCreated }) {
-  const [open, setOpen] = useState(false);
+ * deals, phone bookings) or backfilling a past booking into the system.
+ * With `lead`, it opens pre-filled from that lead and links the booking to it;
+ * `onCancel` then closes it. */
+export default function ManualBookingForm({ onCreated, lead, onCancel }) {
+  const [open, setOpen] = useState(Boolean(lead));
   const [products, setProducts] = useState([]);
   const [packages, setPackages] = useState([]);
-  const [form, setForm] = useState(blankForm);
+  const [form, setForm] = useState(() => (lead ? formFromLead(lead) : blankForm()));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [conflict, setConflict] = useState(null);
@@ -124,6 +149,7 @@ export default function ManualBookingForm({ onCreated }) {
     paymentMethod: form.paymentMethod,
     status: form.status,
     adminNote: form.adminNote,
+    leadId: lead?.id,
     force,
   });
 
@@ -161,7 +187,7 @@ export default function ManualBookingForm({ onCreated }) {
     <form className="admin-additem admin-manual" onSubmit={(e) => submit(e, false)}>
       <div className="admin-manual__head">
         <h3 className="admin-additem__title">Add a manual booking</h3>
-        <button type="button" className="admin-btn admin-btn--ghost" onClick={() => setOpen(false)}>
+        <button type="button" className="admin-btn admin-btn--ghost" onClick={() => (onCancel ? onCancel() : setOpen(false))}>
           Cancel
         </button>
       </div>

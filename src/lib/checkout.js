@@ -17,6 +17,36 @@ export async function startCheckout(payload) {
   return data;
 }
 
+const LEAD_KEY = "solimar_lead_id";
+
+/** This browser's checkout lead, if one was saved. */
+export function getLeadId() {
+  try {
+    return localStorage.getItem(LEAD_KEY) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Save the checkout so far as a lead (best-effort; never throws). Only worth
+ * calling once there's an email or phone. Remembers the returned lead id.
+ */
+export async function saveLeadDraft(payload) {
+  try {
+    const res = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "draft", leadId: getLeadId(), ...payload }),
+      keepalive: true,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.leadId) localStorage.setItem(LEAD_KEY, data.leadId);
+  } catch {
+    /* a lead is nice to have; never get in the customer's way */
+  }
+}
+
 /** Public settings used to display deposit / delivery amounts. */
 export async function fetchSettings() {
   const res = await fetch("/api/settings");

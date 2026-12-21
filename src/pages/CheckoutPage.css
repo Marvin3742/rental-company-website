@@ -119,6 +119,10 @@
   grid-column: 1 / -1;
 }
 
+.checkout-fields .checkout-hint {
+  margin: 0;
+}
+
 .checkout-field span {
   font-size: 0.875rem;
   font-weight: 600;

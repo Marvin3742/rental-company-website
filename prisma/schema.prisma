@@ -51,6 +51,14 @@ enum ReservationStatus {
   RELEASED
 }
 
+enum LeadStatus {
+  NEW
+  CONTACTED
+  OFFERED
+  WON
+  LOST
+}
+
 enum LineType {
   ITEM // an à-la-carte product line
   PACKAGE_COMPONENT // a product line exploded from a package's BOM (drives reservations)
@@ -182,6 +190,7 @@ model Booking {
   lines        BookingLine[]
   reservations Reservation[]
   discountCode DiscountCode? @relation(fields: [discountCodeId], references: [id])
+  lead         Lead?
 
   @@index([eventDate, status])
   @@index([status, holdExpiresAt])
@@ -275,4 +284,56 @@ model AdminUser {
   email        String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
+}
+
+// ─── Leads (CRM) ────────────────────────────────────────────────────────────
+
+/// A checkout visitor who left contact details, saved as a draft before they
+/// book, so the owner can follow up on abandoned carts. `bookingId` links the
+/// booking it turned into (WEB checkout or a MANUAL booking made from it); a
+/// lead whose booking is UPCOMING/COMPLETED counts as booked.
+model Lead {
+  id     String     @id @default(cuid())
+  status LeadStatus @default(NEW)
+
+  name      String?
+  email     String?
+  phone     String?
+  eventDate DateTime? @db.Date
+  city      String?
+  zip       String?
+
+  cart           Json // [{ kind, slug, name, quantity, unitPriceCents }] as the customer saw it
+  estimatedCents Int  @default(0) // cart subtotal at the displayed prices (an estimate, not a quote)
+
+  // Where the visitor came from: Google Ads click and/or utm tags on the landing URL.
+  clickId     String?
+  clickIdType String? // "gclid" | "gbraid" | "wbraid"
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+
+  bookingId String?  @unique
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  lastSeenAt DateTime   @default(now())
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  notes      LeadNote[]
+
+  @@index([status, eventDate])
+  @@index([email])
+  @@index([createdAt])
+}
+
+/// Timestamped follow-up log on a lead ("called, left voicemail", "sent code X").
+model LeadNote {
+  id        String   @id @default(cuid())
+  leadId    String
+  body      String
+  createdAt DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
 }

@@ -1,0 +1,42 @@
+.mobile-contact {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .mobile-contact {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+    background: #fff;
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.12);
+  }
+
+  .mobile-contact__btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: #fff;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .mobile-contact__btn--text {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-deep);
+  }
+
+  /* Room so the bar never covers the end of the page. */
+  body:has(.mobile-contact) {
+    padding-bottom: 76px;
+  }
+
+  /* Cart toasts sit above the bar. */
+  body:has(.mobile-contact) .cart-toast-host {
+    bottom: 88px;
+  }
+}

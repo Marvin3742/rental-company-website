@@ -15,6 +15,7 @@ const CALL_LABEL = import.meta.env.VITE_GOOGLE_ADS_CALL_LABEL || "";
 const CLICK_ID_KEY = "solimar_click_id"; // { type, value, ts } from the ad's landing URL
 const CLICK_ID_TYPES = ["gclid", "gbraid", "wbraid"];
 const CLICK_ID_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+const UTM_KEY = "solimar_utm"; // { source, medium, campaign, ts } from the landing URL
 const ENHANCED_KEY = "solimar_ec"; // email/phone for enhanced conversions, sessionStorage only
 const conversionKey = (bookingId) => `solimar_conv_${bookingId}`;
 // Set on any browser that opens /admin, i.e. the owner's own devices, which are
@@ -88,6 +89,7 @@ export function initAds() {
   try {
     if (ADS_ID) gtag("config", ADS_ID, { allow_enhanced_conversions: true });
     saveClickId(window.location.search);
+    saveUtm(window.location.search);
     // One delegated listener covers every tel: link, current and future. It
     // never calls preventDefault, so the dialer opens as usual.
     document.addEventListener("click", onDocumentClick, true);
@@ -139,7 +141,32 @@ export function getClickId() {
   }
 }
 
+// ─── utm tags (saved with checkout leads) ────────────────────────────────────
+
+function saveUtm(search) {
+  const params = new URLSearchParams(search);
+  const source = params.get("utm_source");
+  if (!source) return;
+  const utm = { source, medium: params.get("utm_medium") || "", campaign: params.get("utm_campaign") || "", ts: Date.now() };
+  setItem("localStorage", UTM_KEY, JSON.stringify(utm));
+}
+
+/** The utm tags of the visit that brought this visitor in, if within 90 days. */
+export function getUtm() {
+  try {
+    const saved = JSON.parse(getItem("localStorage", UTM_KEY) || "null");
+    if (!saved?.source || !(Date.now() - saved.ts < CLICK_ID_MAX_AGE_MS)) return undefined;
+    return { source: saved.source, medium: saved.medium, campaign: saved.campaign };
+  } catch {
+    return undefined;
+  }
+}
+
 // ─── Funnel events (GA4 only) ───────────────────────────────────────────────
+// Funnel, in order: view_item_list (Rentals) → add_to_cart → view_cart →
+// begin_checkout → checkout_date_selected → add_contact_info →
+// add_shipping_info → reserve_click → purchase. checkout_error records why a
+// step failed (unavailable date, out of area, booking error).
 
 const toItem = (i) => ({ item_id: i.slug, item_name: i.name, price: i.unitPriceCents / 100, quantity: i.quantity });
 
@@ -154,6 +181,41 @@ export function trackAddToCart(entry, quantity) {
   } catch {
     /* ignore */
   }
+}
+
+/** Rentals page loaded its catalog. products/packages: catalog rows ({ slug, name, priceCents }). */
+export function trackViewItemList(listName, rows) {
+  try {
+    trackEvent("view_item_list", {
+      item_list_name: listName,
+      items: rows.slice(0, 50).map((r) => ({ item_id: r.slug, item_name: r.name, price: (r.priceCents ?? 0) / 100 })),
+    });
+  } catch {
+    /* ignore */
+  }
+}
+
+/** items: cart entries; subtotalCents: the cart subtotal. */
+export function trackViewCart(items, subtotalCents) {
+  try {
+    trackEvent("view_cart", { currency: "USD", value: subtotalCents / 100, items: items.map(toItem) });
+  } catch {
+    /* ignore */
+  }
+}
+
+/** A checkout step reached, once per checkout visit: checkout_date_selected | add_contact_info | add_shipping_info | reserve_click. */
+export function trackCheckoutStep(name, items, subtotalCents, extra = {}) {
+  try {
+    trackEvent(name, { currency: "USD", value: subtotalCents / 100, items: items.map(toItem), ...extra });
+  } catch {
+    /* ignore */
+  }
+}
+
+/** reason: date_unavailable | out_of_area | address_error | sold_out | discount_invalid | submit_error */
+export function trackCheckoutError(reason) {
+  trackEvent("checkout_error", { error_reason: reason });
 }
 
 /** items: cart entries; subtotalCents: the cart subtotal. */

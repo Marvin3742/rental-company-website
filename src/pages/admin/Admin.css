@@ -1274,3 +1274,37 @@
     flex: 1;
   }
 }
+
+/* ─── Leads ─────────────────────────────────────────────────────────────── */
+.admin-leads__filters {
+  margin-bottom: var(--space-4);
+}
+.admin-leads__soon,
+.admin-leads__repeat {
+  margin-left: var(--space-2, 8px);
+}
+.admin-leads__code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  margin-top: var(--space-3);
+}
+.admin-leads__code input {
+  width: 6em;
+}
+.admin-leads__note-form {
+  display: flex;
+  gap: var(--space-2, 8px);
+}
+.admin-leads__note-form input {
+  flex: 1;
+  min-width: 0;
+}
+.admin-leads__notes {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+}

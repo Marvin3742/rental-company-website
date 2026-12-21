@@ -60,6 +60,12 @@ export const listBlackouts = () => req("blackouts");
 export const createBlackout = (body) => req("blackouts", { method: "POST", body: JSON.stringify(body) });
 export const deleteBlackout = (id) => req("blackouts", { method: "DELETE", body: JSON.stringify({ id }) });
 
+export const listLeads = () => req("leads");
+export const listCustomers = () => req("leads?view=customers");
+export const listAdsConversions = () => req("leads?view=conversions");
+export const patchLead = (body) => req("leads", { method: "PATCH", body: JSON.stringify(body) });
+export const deleteLead = (id) => req("leads", { method: "DELETE", body: JSON.stringify({ id }) });
+
 export const listDiscounts = () => req("discounts");
 export const createDiscount = (body) => req("discounts", { method: "POST", body: JSON.stringify(body) });
 export const deleteDiscount = (id) => req("discounts", { method: "DELETE", body: JSON.stringify({ id }) });

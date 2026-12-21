@@ -5,6 +5,7 @@ import PackageCard from "../components/packages/PackageCard";
 import InventoryCard from "../components/inventory/InventoryCard";
 import { fetchProducts, fetchPackages } from "../lib/catalog";
 import { rentalsPage as rentalsPageContent } from "../data/content";
+import { trackViewItemList } from "../lib/analytics";
 import "./RentalsPage.css";
 
 export default function RentalsPage() {
@@ -15,7 +16,11 @@ export default function RentalsPage() {
   useEffect(() => {
     let cancelled = false;
     fetchProducts()
-      .then((data) => !cancelled && setItems(data))
+      .then((data) => {
+        if (cancelled) return;
+        setItems(data);
+        trackViewItemList("Rentals", data);
+      })
       .catch((e) => !cancelled && setError(e.message));
     fetchPackages()
       .then((data) => !cancelled && setPackages(data))
