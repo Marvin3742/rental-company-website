@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { listLeads, listCustomers, listAdsConversions, patchLead, deleteLead } from "../../lib/admin";
 import { formatCents, telHref } from "../../lib/format";
 import { formatDateLong } from "../../lib/availability";
@@ -344,6 +344,7 @@ function CustomersList() {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState(null);
   const [q, setQ] = useState("");
+  const [openId, setOpenId] = useState(null);
   useEffect(() => {
     listCustomers().then(setRows).catch((e) => setError(e.message));
   }, []);
@@ -356,8 +357,8 @@ function CustomersList() {
   return (
     <>
       <p className="admin-muted">
-        Everyone from bookings (online and manual) and leads, matched by email or phone. Spend is before tax, on
-        upcoming and completed bookings.
+        Everyone from bookings (online and manual) and leads, matched by phone (or by email when it belongs to just
+        one phone). Spend is before tax, on upcoming and completed bookings. Click a customer to see their orders.
       </p>
       <div className="admin-panel__controls admin-leads__filters">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, phone" />
@@ -380,8 +381,14 @@ function CustomersList() {
             </thead>
             <tbody>
               {visible.map((c) => (
-                <tr key={c.id}>
+                <Fragment key={c.id}>
+                <tr
+                  className="admin-leads__customer"
+                  onClick={() => setOpenId((id) => (id === c.id ? null : c.id))}
+                  aria-expanded={openId === c.id}
+                >
                   <td>
+                    <span className="admin-leads__caret">{openId === c.id ? "▾" : "▸"}</span>
                     {c.name || "—"}
                     {c.bookings > 1 && <span className="admin-chip admin-leads__repeat">repeat</span>}
                   </td>
@@ -391,6 +398,28 @@ function CustomersList() {
                   <td>{c.lastEventDate ? formatDateLong(c.lastEventDate) : "—"}</td>
                   <td>{c.openLeads > 0 ? <span className="admin-chip admin-chip--warn">{c.openLeads}</span> : "—"}</td>
                 </tr>
+                {openId === c.id && (
+                  <tr className="admin-leads__orders">
+                    <td colSpan={6}>
+                      {c.orders.length === 0 ? (
+                        <p className="admin-muted">No bookings yet, only checkout leads.</p>
+                      ) : (
+                        <ul>
+                          {c.orders.map((o) => (
+                            <li key={o.id}>
+                              <strong>{formatDateLong(o.eventDate)}</strong> · {formatCents(o.totalCents)} ·{" "}
+                              <span className={`admin-status admin-status--${o.status.toLowerCase()}`}>{o.status}</span>
+                              {o.source === "MANUAL" && <span className="admin-chip admin-chip--manual">Manual</span>}
+                              <span className="admin-muted"> · ref {o.id.slice(-6)}</span>
+                              <div className="admin-muted">{o.items.join(", ") || "—"}</div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>

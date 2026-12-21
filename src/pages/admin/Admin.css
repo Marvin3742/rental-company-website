@@ -1308,3 +1308,24 @@
   gap: 4px;
   font-size: 0.9rem;
 }
+.admin-leads__customer {
+  cursor: pointer;
+}
+.admin-leads__customer:hover {
+  background: var(--color-accent-soft);
+}
+.admin-leads__caret {
+  display: inline-block;
+  width: 1.2em;
+}
+.admin-leads__orders ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.2em;
+  display: grid;
+  gap: var(--space-3);
+}
+.admin-leads__orders .admin-chip,
+.admin-leads__orders .admin-status {
+  margin-left: 6px;
+}
