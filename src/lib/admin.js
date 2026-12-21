@@ -60,6 +60,11 @@ export const listBlackouts = () => req("blackouts");
 export const createBlackout = (body) => req("blackouts", { method: "POST", body: JSON.stringify(body) });
 export const deleteBlackout = (id) => req("blackouts", { method: "DELETE", body: JSON.stringify({ id }) });
 
+export const getFinances = (params = {}) => {
+  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+  return req(`finances${qs ? `?${qs}` : ""}`);
+};
+
 export const listLeads = () => req("leads");
 export const listCustomers = () => req("leads?view=customers");
 export const listAdsConversions = () => req("leads?view=conversions");

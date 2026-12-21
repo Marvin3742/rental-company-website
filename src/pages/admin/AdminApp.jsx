@@ -4,6 +4,7 @@ import { markInternalBrowser } from "../../lib/analytics";
 import AdminLogin from "./AdminLogin";
 import BookingsPanel from "./BookingsPanel";
 import LeadsPanel from "./LeadsPanel";
+import FinancesPanel from "./FinancesPanel";
 import InventoryPanel from "./InventoryPanel";
 import PackagesPanel from "./PackagesPanel";
 import BlackoutsPanel from "./BlackoutsPanel";
@@ -14,6 +15,7 @@ import "./Admin.css";
 const TABS = [
   { id: "bookings", label: "Bookings", Panel: BookingsPanel },
   { id: "leads", label: "Leads", Panel: LeadsPanel },
+  { id: "finances", label: "Finances", Panel: FinancesPanel },
   { id: "inventory", label: "Inventory", Panel: InventoryPanel },
   { id: "packages", label: "Packages", Panel: PackagesPanel },
   { id: "blackouts", label: "Blackout dates", Panel: BlackoutsPanel },
