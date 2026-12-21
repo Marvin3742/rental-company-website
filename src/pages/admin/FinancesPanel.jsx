@@ -167,8 +167,10 @@ function MonthlyChart({ months }) {
       ) : (
         <div className="admin-fin__chart" onMouseLeave={() => setHover(null)}>
           {gridCents > 0 && (
-            <div className="admin-fin__grid" style={{ bottom: `${(gridCents / max) * 100}%` }}>
-              <span>{money(gridCents)}</span>
+            <div className="admin-fin__gridlayer" aria-hidden="true">
+              <div className="admin-fin__grid" style={{ bottom: `${(gridCents / max) * 100}%` }}>
+                <span>{money(gridCents)}</span>
+              </div>
             </div>
           )}
           {months.map((m, i) => (

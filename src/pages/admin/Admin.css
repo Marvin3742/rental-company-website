@@ -1365,16 +1365,24 @@
   position: relative;
   display: flex;
   gap: 2px;
-  height: 220px;
-  padding: var(--space-3) 0 0 0;
+  height: 240px;
+  padding-top: 28px; /* room for the reference line's label inside the chart */
+}
+/* Same box as the bars' plot area (below the top padding, above the month labels),
+   so the reference line lines up with the bar heights. */
+.admin-fin__gridlayer {
+  position: absolute;
+  top: 28px;
+  bottom: 22px;
+  left: 0;
+  right: 0;
+  pointer-events: none;
 }
 .admin-fin__grid {
   position: absolute;
   left: 0;
   right: 0;
   border-top: 1px dashed var(--color-border);
-  pointer-events: none;
-  margin-bottom: 22px; /* sits on the bar area, above the month labels */
 }
 .admin-fin__grid span {
   position: absolute;
