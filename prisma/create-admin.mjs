@@ -15,7 +15,7 @@ if (!email || !password) {
 const passwordHash = await bcrypt.hash(password, 10);
 await prisma.adminUser.upsert({
   where: { email },
-  create: { email, passwordHash },
+  create: { email, passwordHash, role: "MASTER" }, // a bootstrap/recovery login needs full access
   update: { passwordHash },
 });
 console.log(`✓ Admin user ready: ${email}`);
