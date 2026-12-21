@@ -83,7 +83,11 @@ export default function FinancesPanel() {
             <Tile label="Bookings" value={s.bookings} sub={`${s.online.bookings} online · ${s.manual.bookings} manual`} />
             <Tile label="Average order" value={money(s.avgOrderCents)} />
             <Tile label="Collected" value={money(s.collectedCents)} sub="incl. tax, as recorded" />
-            <Tile label="To collect" value={money(s.outstandingCents)} sub="balances due on upcoming events" />
+            <Tile
+              label="To collect"
+              value={money(s.outstandingCents)}
+              sub={`${s.outstandingBookings} upcoming event${s.outstandingBookings === 1 ? "" : "s"}, any date`}
+            />
             <Tile label="Sales tax" value={money(s.taxCents)} sub="collected for the state" />
           </div>
           {s.unrecordedBookings > 0 && (
