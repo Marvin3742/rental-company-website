@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getFinances } from "../../lib/admin";
 import { formatCents } from "../../lib/format";
+import { useAdmin } from "./adminContext";
 
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -23,14 +24,19 @@ function rangeFor(period) {
   }
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const monthLabel = (key, withYear) => {
+const MONTHS = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+};
+const monthLabel = (key, withYear, locale = "en") => {
   const [y, m] = key.split("-").map(Number);
-  return withYear ? `${MONTHS[m - 1]} ${String(y).slice(2)}` : MONTHS[m - 1];
+  const name = (MONTHS[locale] ?? MONTHS.en)[m - 1];
+  return withYear ? `${name} ${String(y).slice(2)}` : name;
 };
 const money = (c) => formatCents(c).replace(/\.00$/, "");
 
 export default function FinancesPanel() {
+  const { t } = useAdmin();
   const [period, setPeriod] = useState("all");
   const [scope, setScope] = useState("all");
   const [data, setData] = useState(null);
@@ -55,61 +61,79 @@ export default function FinancesPanel() {
   return (
     <section className="admin-panel">
       <div className="admin-panel__bar">
-        <h2 className="admin-panel__title">Finances</h2>
+        <h2 className="admin-panel__title">{t("Finances")}</h2>
         <div className="admin-panel__controls">
-          <select value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Period">
-            <option value="all">All time</option>
-            <option value="thisYear">This year</option>
-            <option value="last12">Last 12 months</option>
-            <option value="lastYear">Last year</option>
-            <option value="nextYear">Next year</option>
+          <select value={period} onChange={(e) => setPeriod(e.target.value)} aria-label={t("Period")}>
+            <option value="all">{t("All time")}</option>
+            <option value="thisYear">{t("This year")}</option>
+            <option value="last12">{t("Last 12 months")}</option>
+            <option value="lastYear">{t("Last year")}</option>
+            <option value="nextYear">{t("Next year")}</option>
           </select>
-          <select value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Which bookings">
-            <option value="all">Upcoming + completed</option>
-            <option value="completed">Completed only</option>
+          <select value={scope} onChange={(e) => setScope(e.target.value)} aria-label={t("Which bookings")}>
+            <option value="all">{t("Upcoming + completed")}</option>
+            <option value="completed">{t("Completed only")}</option>
           </select>
         </div>
       </div>
       <p className="admin-muted">
-        By event date. Revenue is before sales tax. Cancelled, expired and unpaid holds don't count.
+        {t("By event date. Revenue is before sales tax. Cancelled, expired and unpaid holds don't count.")}
       </p>
       {error && <p className="admin-error">{error}</p>}
-      {!data && !error && <p className="admin-muted">Loading…</p>}
+      {!data && !error && <p className="admin-muted">{t("Loading…")}</p>}
 
       {s && (
         <>
           <div className="admin-fin__tiles">
-            <Tile label="Revenue" value={money(s.revenueCents)} sub={`Online ${money(s.online.revenueCents)} · Manual ${money(s.manual.revenueCents)}`} />
-            <Tile label="Bookings" value={s.bookings} sub={`${s.online.bookings} online · ${s.manual.bookings} manual`} />
-            <Tile label="Average order" value={money(s.avgOrderCents)} />
-            <Tile label="Collected" value={money(s.collectedCents)} sub="incl. tax, as recorded" />
             <Tile
-              label="To collect"
-              value={money(s.outstandingCents)}
-              sub={`${s.outstandingBookings} upcoming event${s.outstandingBookings === 1 ? "" : "s"}, any date`}
+              label={t("Revenue")}
+              value={money(s.revenueCents)}
+              sub={t("Online {online} · Manual {manual}", { online: money(s.online.revenueCents), manual: money(s.manual.revenueCents) })}
             />
-            <Tile label="Sales tax" value={money(s.taxCents)} sub="collected for the state" />
+            <Tile
+              label={t("Bookings")}
+              value={s.bookings}
+              sub={t("{online} online · {manual} manual", { online: s.online.bookings, manual: s.manual.bookings })}
+            />
+            <Tile label={t("Average order")} value={money(s.avgOrderCents)} />
+            <Tile label={t("Collected")} value={money(s.collectedCents)} sub={t("incl. tax, as recorded")} />
+            <Tile
+              label={t("To collect")}
+              value={money(s.outstandingCents)}
+              sub={
+                s.outstandingBookings === 1
+                  ? t("1 upcoming event, any date")
+                  : t("{n} upcoming events, any date", { n: s.outstandingBookings })
+              }
+            />
+            <Tile label={t("Sales tax")} value={money(s.taxCents)} sub={t("collected for the state")} />
           </div>
           {s.unrecordedBookings > 0 && (
             <p className="admin-note">
-              {s.unrecordedBookings} past booking{s.unrecordedBookings === 1 ? " has" : "s have"} a balance of{" "}
-              {money(s.unrecordedCents)} that was never marked collected. If it was paid on delivery, use “Record
-              balance” on the booking in Bookings so Collected is right.
+              {t("{n} past booking(s) have a balance of {amount} that was never marked collected. If it was paid on delivery, use “Record balance” on the booking in Bookings so Collected is right.", { n: s.unrecordedBookings, amount: money(s.unrecordedCents) })}
             </p>
           )}
           <p className="admin-muted admin-fin__breakdown">
-            Rentals {money(s.rentalsCents)} · Delivery {money(s.deliveryCents)} · Small-order fees{" "}
-            {money(s.smallOrderFeeCents)} · Discounts −{money(s.discountCents)}
+            {t("Rentals {a} · Delivery {b} · Small-order fees {c} · Discounts −{d}", {
+              a: money(s.rentalsCents),
+              b: money(s.deliveryCents),
+              c: money(s.smallOrderFeeCents),
+              d: money(s.discountCents),
+            })}
           </p>
 
           <MonthlyChart months={data.monthly} />
 
           <ItemTable
-            title="Products"
+            title={t("Products")}
             rows={data.products}
-            note="Times rented and units include products rented inside packages; revenue counts only products rented on their own (package revenue is below). List prices, before order discounts."
+            note={t("Times rented and units include products rented inside packages; revenue counts only products rented on their own (package revenue is below). List prices, before order discounts.")}
           />
-          <ItemTable title="Packages" rows={data.packages} note="Package prices as booked, before order discounts." />
+          <ItemTable
+            title={t("Packages")}
+            rows={data.packages}
+            note={t("Package prices as booked, before order discounts.")}
+          />
         </>
       )}
     </section>
@@ -127,6 +151,7 @@ function Tile({ label, value, sub }) {
 }
 
 function MonthlyChart({ months }) {
+  const { t, locale } = useAdmin();
   const [hover, setHover] = useState(null);
   const [asTable, setAsTable] = useState(false);
   const max = useMemo(() => Math.max(1, ...months.map((m) => m.revenueCents)), [months]);
@@ -135,29 +160,29 @@ function MonthlyChart({ months }) {
   const step = 10 ** Math.floor(Math.log10(max / 100)) * 100;
   const gridCents = Math.floor(max / step) * step;
 
-  if (months.length === 0) return <p className="admin-muted">No bookings in this period.</p>;
+  if (months.length === 0) return <p className="admin-muted">{t("No bookings in this period.")}</p>;
 
   return (
     <div className="admin-fin__card">
       <div className="admin-fin__card-head">
-        <h3 className="admin-additem__title">Revenue by month</h3>
+        <h3 className="admin-additem__title">{t("Revenue by month")}</h3>
         <button type="button" className="admin-btn admin-btn--ghost" onClick={() => setAsTable((t) => !t)}>
-          {asTable ? "Show chart" : "Show table"}
+          {asTable ? t("Show chart") : t("Show table")}
         </button>
       </div>
       {asTable ? (
         <table className="admin-table">
           <thead>
             <tr>
-              <th>Month</th>
-              <th className="admin-num">Bookings</th>
-              <th className="admin-num">Revenue</th>
+              <th>{t("Month")}</th>
+              <th className="admin-num">{t("Bookings")}</th>
+              <th className="admin-num">{t("Revenue")}</th>
             </tr>
           </thead>
           <tbody>
             {months.map((m) => (
               <tr key={m.month}>
-                <td>{monthLabel(m.month, true)}</td>
+                <td>{monthLabel(m.month, true, locale)}</td>
                 <td className="admin-num">{m.bookings}</td>
                 <td className="admin-num">{money(m.revenueCents)}</td>
               </tr>
@@ -180,18 +205,18 @@ function MonthlyChart({ months }) {
               onMouseEnter={() => setHover(i)}
               onFocus={() => setHover(i)}
               tabIndex={0}
-              aria-label={`${monthLabel(m.month, true)}: ${money(m.revenueCents)}, ${m.bookings} bookings`}
+              aria-label={`${monthLabel(m.month, true, locale)}: ${money(m.revenueCents)}, ${m.bookings}`}
             >
               <div className="admin-fin__bar-area">
                 <div className="admin-fin__bar" style={{ height: `${(m.revenueCents / max) * 100}%` }} />
               </div>
-              <div className="admin-fin__xlabel">{monthLabel(m.month, multiYear && (i === 0 || m.month.endsWith("-01")))}</div>
+              <div className="admin-fin__xlabel">{monthLabel(m.month, multiYear && (i === 0 || m.month.endsWith("-01")), locale)}</div>
               {hover === i && (
                 <div className={`admin-fin__tip ${i > months.length / 2 ? "admin-fin__tip--left" : ""}`}>
-                  <strong>{monthLabel(m.month, true)}</strong>
+                  <strong>{monthLabel(m.month, true, locale)}</strong>
                   <div>{money(m.revenueCents)}</div>
                   <div className="admin-muted">
-                    {m.bookings} booking{m.bookings === 1 ? "" : "s"}
+                    {m.bookings === 1 ? t("1 booking") : t("{n} bookings", { n: m.bookings })}
                   </div>
                 </div>
               )}
@@ -204,6 +229,7 @@ function MonthlyChart({ months }) {
 }
 
 function ItemTable({ title, rows, note }) {
+  const { t } = useAdmin();
   const [sort, setSort] = useState("revenueCents");
   const sorted = useMemo(() => [...rows].sort((a, b) => b[sort] - a[sort] || b.revenueCents - a.revenueCents), [rows, sort]);
   const maxRev = Math.max(1, ...rows.map((r) => r.revenueCents));
@@ -221,16 +247,16 @@ function ItemTable({ title, rows, note }) {
       <h3 className="admin-additem__title">{title}</h3>
       <p className="admin-muted">{note}</p>
       {rows.length === 0 ? (
-        <p className="admin-muted">None in this period.</p>
+        <p className="admin-muted">{t("None in this period.")}</p>
       ) : (
         <div className="admin-table-scroll">
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Item</th>
-                {th("bookings", "Times rented")}
-                {th("units", "Units")}
-                {th("revenueCents", "Revenue")}
+                <th>{t("Item")}</th>
+                {th("bookings", t("Times rented"))}
+                {th("units", t("Units"))}
+                {th("revenueCents", t("Revenue"))}
                 <th className="admin-fin__share-col" aria-hidden="true"></th>
               </tr>
             </thead>

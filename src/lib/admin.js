@@ -60,6 +60,11 @@ export const listBlackouts = () => req("blackouts");
 export const createBlackout = (body) => req("blackouts", { method: "POST", body: JSON.stringify(body) });
 export const deleteBlackout = (id) => req("blackouts", { method: "DELETE", body: JSON.stringify({ id }) });
 
+export const listUsers = () => req("users");
+export const createUser = (body) => req("users", { method: "POST", body: JSON.stringify(body) });
+export const patchUser = (body) => req("users", { method: "PATCH", body: JSON.stringify(body) });
+export const deleteUser = (id) => req("users", { method: "DELETE", body: JSON.stringify({ id }) });
+
 export const getFinances = (params = {}) => {
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
   return req(`finances${qs ? `?${qs}` : ""}`);

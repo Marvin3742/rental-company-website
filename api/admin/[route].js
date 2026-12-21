@@ -14,11 +14,29 @@ import me from "../../lib/server/admin/me.js";
 import packages from "../../lib/server/admin/packages.js";
 import products from "../../lib/server/admin/products.js";
 import settings from "../../lib/server/admin/settings.js";
+import users from "../../lib/server/admin/users.js";
+import { requireUser, VIEWER_ROUTES } from "../../lib/server/auth.js";
+import { HttpError } from "../../lib/server/http.js";
 
-const routes = { availability, blackouts, bookings, discounts, finances, leads, login, logout, me, packages, products, settings };
+const routes = { availability, blackouts, bookings, discounts, finances, leads, login, logout, me, packages, products, settings, users };
+const PUBLIC = ["login", "logout"];
 
 export default async function handler(req, res) {
   const fn = routes[req.query.route];
   if (!fn) return res.status(404).json({ error: "Not found" });
+  // Role check for every admin route, in one place: read-only (VIEWER) accounts
+  // may only read their own tabs; anything that changes data needs MASTER.
+  if (!PUBLIC.includes(req.query.route)) {
+    try {
+      const user = await requireUser(req);
+      const readOnlyOk = req.method === "GET" && VIEWER_ROUTES.includes(req.query.route);
+      if (user.role !== "MASTER" && !readOnlyOk) throw new HttpError(403, "Read-only account");
+      req.adminUser = user;
+    } catch (err) {
+      const status = err instanceof HttpError ? err.status : 500;
+      if (status >= 500) console.error(err);
+      return res.status(status).json({ error: status >= 500 ? "Server error" : err.message });
+    }
+  }
   return fn(req, res);
 }

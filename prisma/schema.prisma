@@ -279,11 +279,20 @@ model Setting {
 }
 
 /// One owner login for the admin dashboard.
+enum AdminRole {
+  MASTER // full access, manages users
+  VIEWER // read-only: may only look at Bookings, Inventory, Finances and Leads
+}
+
 model AdminUser {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   passwordHash String
-  createdAt    DateTime @default(now())
+  name         String    @default("")
+  role         AdminRole @default(VIEWER)
+  locale       String    @default("en") // admin UI language: "en" | "es"
+  active       Boolean   @default(true) // false = can't log in; open sessions stop working
+  createdAt    DateTime  @default(now())
 }
 
 // ─── Leads (CRM) ────────────────────────────────────────────────────────────

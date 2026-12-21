@@ -3,7 +3,7 @@
 // to WebP before upload, so payloads stay small. Returns { url } — a public CDN URL.
 import { put } from "@vercel/blob";
 import { withApi, HttpError } from "../../lib/server/http.js";
-import { requireAdmin } from "../../lib/server/auth.js";
+import { requireMaster } from "../../lib/server/auth.js";
 
 // Don't parse the body — we want the raw image bytes.
 export const config = { api: { bodyParser: false } };
@@ -26,7 +26,7 @@ const cleanName = (s) =>
 
 export default withApi({
   async POST(req) {
-    requireAdmin(req);
+    await requireMaster(req);
 
     const token = process.env.BLOB_READ_WRITE_TOKEN;
     if (!token) {

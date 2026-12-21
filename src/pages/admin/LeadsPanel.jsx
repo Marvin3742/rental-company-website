@@ -1,8 +1,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { listLeads, listCustomers, listAdsConversions, patchLead, deleteLead } from "../../lib/admin";
 import { formatCents, telHref } from "../../lib/format";
-import { formatDateLong } from "../../lib/availability";
 import ManualBookingForm from "./ManualBookingForm";
+import { useAdmin } from "./adminContext";
 
 const STATUS_LABELS = { NEW: "New", CONTACTED: "Contacted", OFFERED: "Offered discount", WON: "Won", LOST: "Lost" };
 const CONVERSION_NAME_KEY = "solimar_ads_offline_conversion_name";
@@ -11,17 +11,18 @@ const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+const STATUS_ES = { NEW: "Nuevo", CONTACTED: "Contactado", OFFERED: "Descuento ofrecido", WON: "Ganado", LOST: "Perdido" };
 const daysUntil = (iso) => Math.round((new Date(`${iso}T00:00:00`) - new Date(`${todayISO()}T00:00:00`)) / 86400000);
-const fmtWhen = (iso) =>
-  new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const fmtWhen = (iso, locale) =>
+  new Date(iso).toLocaleString(locale === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 const fromAds = (l) => Boolean(l.clickId) || l.utmMedium === "cpc";
 const isOpen = (l) => !l.booked && l.status !== "WON" && l.status !== "LOST";
 const firstName = (name) => (name || "").trim().split(/\s+/)[0] || "there";
 
-function emailHref(lead) {
+function emailHref(lead, fmtDate) {
   const items = lead.cart.map((i) => `${i.quantity} × ${i.name}`).join(", ");
-  const when = lead.eventDate ? ` for ${formatDateLong(lead.eventDate)}` : "";
+  const when = lead.eventDate ? ` for ${fmtDate(lead.eventDate)}` : "";
   const body =
     `Hi ${firstName(lead.name)},\n\n` +
     `This is Solimar Event Rentals. I saw you were putting together a rental${when}` +
@@ -32,17 +33,19 @@ function emailHref(lead) {
 }
 
 export default function LeadsPanel() {
+  const { t, canEdit } = useAdmin();
   const [view, setView] = useState("leads"); // leads | customers | conversions
+  const views = [
+    ["leads", t("Leads")],
+    ["customers", t("Customers")],
+    ...(canEdit ? [["conversions", "Ads conversions"]] : []),
+  ];
   return (
     <section className="admin-panel">
       <div className="admin-panel__bar">
-        <h2 className="admin-panel__title">Leads</h2>
+        <h2 className="admin-panel__title">{t("Leads")}</h2>
         <div className="admin-panel__controls">
-          {[
-            ["leads", "Leads"],
-            ["customers", "Customers"],
-            ["conversions", "Ads conversions"],
-          ].map(([id, label]) => (
+          {views.map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -56,7 +59,7 @@ export default function LeadsPanel() {
       </div>
       {view === "leads" && <LeadsList />}
       {view === "customers" && <CustomersList />}
-      {view === "conversions" && <ConversionsList />}
+      {view === "conversions" && canEdit && <ConversionsList />}
     </section>
   );
 }
@@ -64,6 +67,7 @@ export default function LeadsPanel() {
 // ─── Leads ──────────────────────────────────────────────────────────────────
 
 function LeadsList() {
+  const { t } = useAdmin();
   const [leads, setLeads] = useState(null);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState("open"); // open | booked | lost | all
@@ -99,31 +103,30 @@ function LeadsList() {
   return (
     <>
       <p className="admin-muted">
-        Customers who typed an email or phone at checkout. A lead is marked booked automatically when they finish
-        booking, or when you convert it to a manual booking.
+        {t("Customers who typed an email or phone at checkout. A lead is marked booked automatically when they finish booking, or when you convert it to a manual booking.")}
       </p>
       <div className="admin-panel__controls admin-leads__filters">
         <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="open">Open</option>
-          <option value="booked">Booked</option>
-          <option value="lost">Lost</option>
-          <option value="all">All</option>
+          <option value="open">{t("Open")}</option>
+          <option value="booked">{t("Booked")}</option>
+          <option value="lost">{t("Lost")}</option>
+          <option value="all">{t("All")}</option>
         </select>
         <label className="admin-inline__check">
           <input type="checkbox" checked={adsOnly} onChange={(e) => setAdsOnly(e.target.checked)} />
-          From Google Ads only
+          {t("From Google Ads only")}
         </label>
         {filter === "open" && (
           <label className="admin-inline__check">
             <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />
-            Include past event dates
+            {t("Include past event dates")}
           </label>
         )}
-        <span className="admin-panel__count">{leads ? `${visible.length} shown` : ""}</span>
+        <span className="admin-panel__count">{leads ? t("{n} shown", { n: visible.length }) : ""}</span>
       </div>
       {error && <p className="admin-error">{error}</p>}
-      {leads === null && !error && <p className="admin-muted">Loading…</p>}
-      {leads && visible.length === 0 && <p className="admin-muted">No leads here yet.</p>}
+      {leads === null && !error && <p className="admin-muted">{t("Loading…")}</p>}
+      {leads && visible.length === 0 && <p className="admin-muted">{t("No leads here yet.")}</p>}
       <div className="admin-bookings">
         {visible.map((l) => (
           <LeadCard key={l.id} lead={l} onChange={replace} onRemoved={remove} onBooked={load} />
@@ -134,6 +137,7 @@ function LeadsList() {
 }
 
 function LeadCard({ lead, onChange, onRemoved, onBooked }) {
+  const { t, fmtDate, canEdit, locale } = useAdmin();
   const [note, setNote] = useState("");
   const [code, setCode] = useState({ kind: "PERCENT", value: "10" });
   const [busy, setBusy] = useState(false);
@@ -183,25 +187,29 @@ function LeadCard({ lead, onChange, onRemoved, onBooked }) {
       <div className="admin-booking__head">
         <div>
           <div className="admin-booking__date">
-            {lead.eventDate ? `Event: ${formatDateLong(lead.eventDate)}` : "No event date yet"}
+            {lead.eventDate ? t("Event: {date}", { date: fmtDate(lead.eventDate) }) : t("No event date yet")}
             {days != null && days >= 0 && days <= 14 && (
-              <span className="admin-chip admin-chip--warn admin-leads__soon">in {days} day{days === 1 ? "" : "s"}</span>
+              <span className="admin-chip admin-chip--warn admin-leads__soon">
+                {days === 1 ? t("in 1 day") : t("in {n} days", { n: days })}
+              </span>
             )}
           </div>
           <div className="admin-booking__customer">
-            <strong>{lead.name || "(no name)"}</strong>
+            <strong>{lead.name || t("(no name)")}</strong>
             {lead.email && <> · {lead.email}</>}
             {lead.phone && <> · {lead.phone}</>}
           </div>
           <div className="admin-booking__booked">
-            Last active {fmtWhen(lead.lastSeenAt)}
+            {t("Last active {when}", { when: fmtWhen(lead.lastSeenAt, locale) })}
             {lead.city || lead.zip ? ` · ${[lead.city, lead.zip].filter(Boolean).join(" ")}` : ""}
           </div>
         </div>
         <div className="admin-booking__badges">
           {fromAds(lead) && <span className="admin-chip admin-chip--manual">Google Ads</span>}
           {lead.booked ? (
-            <span className="admin-status admin-status--upcoming">Booked</span>
+            <span className="admin-status admin-status--upcoming">{t("Booked")}</span>
+          ) : !canEdit ? (
+            <span className="admin-chip">{locale === "es" ? STATUS_ES[lead.status] : STATUS_LABELS[lead.status]}</span>
           ) : (
             <select value={lead.status} disabled={busy} onChange={(e) => run({ action: "setStatus", status: e.target.value })}>
               {Object.entries(STATUS_LABELS).map(([v, label]) => (
@@ -216,9 +224,9 @@ function LeadCard({ lead, onChange, onRemoved, onBooked }) {
 
       <div className="admin-booking__grid">
         <div>
-          <h4>Cart · est. {formatCents(lead.estimatedCents)}</h4>
+          <h4>{t("Cart · est. {amount}", { amount: formatCents(lead.estimatedCents) })}</h4>
           {lead.cart.length === 0 ? (
-            <p className="admin-muted">Empty</p>
+            <p className="admin-muted">{t("Empty")}</p>
           ) : (
             <ul className="admin-booking__items">
               {lead.cart.map((i) => (
@@ -230,35 +238,35 @@ function LeadCard({ lead, onChange, onRemoved, onBooked }) {
             </ul>
           )}
           {lead.booking && !lead.booked && (
-            <p className="admin-muted">Reached payment, booking {lead.booking.status.toLowerCase()}.</p>
+            <p className="admin-muted">{t("Reached payment, booking {status}.", { status: t(lead.booking.status).toLowerCase() })}</p>
           )}
           {(lead.utmSource || lead.utmCampaign) && (
             <p className="admin-muted">
-              Source: {[lead.utmSource, lead.utmMedium, lead.utmCampaign].filter(Boolean).join(" / ")}
+              {t("Source:")} {[lead.utmSource, lead.utmMedium, lead.utmCampaign].filter(Boolean).join(" / ")}
             </p>
           )}
         </div>
 
         <div>
-          <h4>Reach out</h4>
+          <h4>{t("Reach out")}</h4>
           <div className="admin-row-actions">
             {lead.phone && (
               <>
                 <a className="admin-btn" href={telHref(lead.phone)}>
-                  Call
+                  {t("Call")}
                 </a>
                 <a className="admin-btn" href={`sms:+1${digits}`}>
-                  Text
+                  {t("Text")}
                 </a>
               </>
             )}
             {lead.email && (
-              <a className="admin-btn" href={emailHref(lead)}>
-                Email
+              <a className="admin-btn" href={emailHref(lead, fmtDate)}>
+                {t("Email")}
               </a>
             )}
           </div>
-          {!lead.booked && (
+          {!lead.booked && canEdit && (
             <div className="admin-leads__code">
               <select value={code.kind} onChange={(e) => setCode((c) => ({ ...c, kind: e.target.value }))}>
                 <option value="PERCENT">% off</option>
@@ -280,14 +288,15 @@ function LeadCard({ lead, onChange, onRemoved, onBooked }) {
           )}
           {lastCode && (
             <p className="admin-muted">
-              Latest code: <code>{lastCode}</code>
+              {t("Latest code:")} <code>{lastCode}</code>
             </p>
           )}
         </div>
       </div>
 
       <div className="admin-booking__note">
-        <h4>Notes</h4>
+        <h4>{t("Notes")}</h4>
+        {canEdit && (
         <form className="admin-leads__note-form" onSubmit={addNote}>
           <input
             type="text"
@@ -300,11 +309,13 @@ function LeadCard({ lead, onChange, onRemoved, onBooked }) {
             Add note
           </button>
         </form>
+        )}
+        {!canEdit && lead.notes.length === 0 && <p className="admin-muted">{t("No notes yet.")}</p>}
         {lead.notes.length > 0 && (
           <ul className="admin-leads__notes">
             {lead.notes.map((n) => (
               <li key={n.id}>
-                <span className="admin-muted">{fmtWhen(n.createdAt)}</span> {n.body}
+                <span className="admin-muted">{fmtWhen(n.createdAt, locale)}</span> {n.body}
               </li>
             ))}
           </ul>
@@ -313,7 +324,7 @@ function LeadCard({ lead, onChange, onRemoved, onBooked }) {
 
       {err && <p className="admin-error">{err}</p>}
 
-      {converting ? (
+      {!canEdit ? null : converting ? (
         <ManualBookingForm
           lead={lead}
           onCancel={() => setConverting(false)}
@@ -341,6 +352,7 @@ function LeadCard({ lead, onChange, onRemoved, onBooked }) {
 // ─── Customers ──────────────────────────────────────────────────────────────
 
 function CustomersList() {
+  const { t, fmtDate } = useAdmin();
   const [rows, setRows] = useState(null);
   const [error, setError] = useState(null);
   const [q, setQ] = useState("");
@@ -357,26 +369,25 @@ function CustomersList() {
   return (
     <>
       <p className="admin-muted">
-        Everyone from bookings (online and manual) and leads, matched by phone (or by email when it belongs to just
-        one phone). Spend is before tax, on upcoming and completed bookings. Click a customer to see their orders.
+        {t("Everyone from bookings (online and manual) and leads, matched by phone (or by email when it belongs to just one phone). Spend is before tax, on upcoming and completed bookings. Click a customer to see their orders.")}
       </p>
       <div className="admin-panel__controls admin-leads__filters">
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, phone" />
-        <span className="admin-panel__count">{rows ? `${visible.length} customers` : ""}</span>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search name, email, phone")} />
+        <span className="admin-panel__count">{rows ? t("{n} customers", { n: visible.length }) : ""}</span>
       </div>
       {error && <p className="admin-error">{error}</p>}
-      {rows === null && !error && <p className="admin-muted">Loading…</p>}
+      {rows === null && !error && <p className="admin-muted">{t("Loading…")}</p>}
       {rows && (
         <div className="admin-table-scroll">
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Contact</th>
-                <th className="admin-num">Bookings</th>
-                <th className="admin-num">Spent</th>
-                <th>Last event</th>
-                <th>Open leads</th>
+                <th>{t("Name")}</th>
+                <th>{t("Contact")}</th>
+                <th className="admin-num">{t("Bookings")}</th>
+                <th className="admin-num">{t("Spent")}</th>
+                <th>{t("Last event")}</th>
+                <th>{t("Open leads")}</th>
               </tr>
             </thead>
             <tbody>
@@ -390,27 +401,27 @@ function CustomersList() {
                   <td>
                     <span className="admin-leads__caret">{openId === c.id ? "▾" : "▸"}</span>
                     {c.name || "—"}
-                    {c.bookings > 1 && <span className="admin-chip admin-leads__repeat">repeat</span>}
+                    {c.bookings > 1 && <span className="admin-chip admin-leads__repeat">{t("repeat")}</span>}
                   </td>
                   <td className="admin-muted">{[c.email, c.phone].filter(Boolean).join(" · ")}</td>
                   <td className="admin-num">{c.bookings}</td>
                   <td className="admin-num">{formatCents(c.spentCents)}</td>
-                  <td>{c.lastEventDate ? formatDateLong(c.lastEventDate) : "—"}</td>
+                  <td>{c.lastEventDate ? fmtDate(c.lastEventDate) : "—"}</td>
                   <td>{c.openLeads > 0 ? <span className="admin-chip admin-chip--warn">{c.openLeads}</span> : "—"}</td>
                 </tr>
                 {openId === c.id && (
                   <tr className="admin-leads__orders">
                     <td colSpan={6}>
                       {c.orders.length === 0 ? (
-                        <p className="admin-muted">No bookings yet, only checkout leads.</p>
+                        <p className="admin-muted">{t("No bookings yet, only checkout leads.")}</p>
                       ) : (
                         <ul>
                           {c.orders.map((o) => (
                             <li key={o.id}>
-                              <strong>{formatDateLong(o.eventDate)}</strong> · {formatCents(o.totalCents)} ·{" "}
-                              <span className={`admin-status admin-status--${o.status.toLowerCase()}`}>{o.status}</span>
-                              {o.source === "MANUAL" && <span className="admin-chip admin-chip--manual">Manual</span>}
-                              <span className="admin-muted"> · ref {o.id.slice(-6)}</span>
+                              <strong>{fmtDate(o.eventDate)}</strong> · {formatCents(o.totalCents)} ·{" "}
+                              <span className={`admin-status admin-status--${o.status.toLowerCase()}`}>{t(o.status)}</span>
+                              {o.source === "MANUAL" && <span className="admin-chip admin-chip--manual">{t("Manual")}</span>}
+                              <span className="admin-muted"> · {t("ref")} {o.id.slice(-6)}</span>
                               <div className="admin-muted">{o.items.join(", ") || "—"}</div>
                             </li>
                           ))}
@@ -434,6 +445,7 @@ function CustomersList() {
 const csvCell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
 function ConversionsList() {
+  const { fmtDate } = useAdmin();
   const [rows, setRows] = useState(null);
   const [error, setError] = useState(null);
   const [name, setName] = useState(() => {
@@ -517,7 +529,7 @@ function ConversionsList() {
                 {rows.map((r) => (
                   <tr key={r.bookingId}>
                     <td>{r.customerName}</td>
-                    <td>{formatDateLong(r.eventDate)}</td>
+                    <td>{fmtDate(r.eventDate)}</td>
                     <td className="admin-muted">{r.conversionTime}</td>
                     <td className="admin-num">{formatCents(r.valueCents)}</td>
                     <td className="admin-muted">

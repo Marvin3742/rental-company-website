@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
+import { es as dayPickerEs } from "react-day-picker/locale";
 import { listBookings, patchBooking, deleteBooking } from "../../lib/admin";
 import { formatCents } from "../../lib/format";
 import { formatDateLong, toISODate } from "../../lib/availability";
 import { business } from "../../data/content";
 import ManualBookingForm from "./ManualBookingForm";
+import { useAdmin } from "./adminContext";
 
 /** "YYYY-MM-DD" → local Date at midnight (matches how the checkout picker works). */
 const isoToLocalDate = (iso) => {
@@ -24,8 +26,8 @@ const fmtTime = (t) => {
 };
 
 // ISO timestamp → "Jul 1, 2026, 2:30 PM" (when the booking was placed).
-const fmtBookedAt = (iso) =>
-  new Date(iso).toLocaleString("en-US", {
+const fmtBookedAt = (iso, locale) =>
+  new Date(iso).toLocaleString(locale === "es" ? "es-US" : "en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -34,6 +36,7 @@ const fmtBookedAt = (iso) =>
   });
 
 export default function BookingsPanel() {
+  const { t, fmtDate, canEdit, locale } = useAdmin();
   const [status, setStatus] = useState(""); // "" = All
   const [city, setCity] = useState(""); // "" = All cities
   const [ref, setRef] = useState(""); // booking reference search
@@ -98,55 +101,55 @@ export default function BookingsPanel() {
 
   return (
     <section className="admin-panel">
-      <ManualBookingForm onCreated={addManual} />
+      {canEdit && <ManualBookingForm onCreated={addManual} />}
 
       <div className="admin-panel__bar">
         <h2 className="admin-panel__title">
-          Bookings
+          {t("Bookings")}
           {!loading && !error && (
-            <span className="admin-panel__count" title="Bookings shown">
+            <span className="admin-panel__count" title={t("Bookings shown")}>
               {visibleBookings.length}
             </span>
           )}
         </h2>
         <div className="admin-panel__controls">
           <label>
-            Reference{" "}
+            {t("Reference")}{" "}
             <input
               type="text"
               value={ref}
               onChange={(e) => setRef(e.target.value)}
-              placeholder="paste booking ref"
+              placeholder={t("paste booking ref")}
             />
           </label>
           {searchingRef && (
             <button type="button" className="admin-btn admin-btn--ghost" onClick={() => setRef("")}>
-              Clear ref
+              {t("Clear ref")}
             </button>
           )}
           <label>
-            Status{" "}
+            {t("Status")}{" "}
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               disabled={searchingRef}
-              title={searchingRef ? "Cleared while searching by reference" : undefined}
+              title={searchingRef ? t("Cleared while searching by reference") : undefined}
             >
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {s || "All"}
+                  {s ? t(s) : t("All")}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            City{" "}
+            {t("City")}{" "}
             <input
               type="text"
               list="admin-city-options"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              placeholder="All cities"
+              placeholder={t("All cities")}
               disabled={searchingRef}
             />
             <datalist id="admin-city-options">
@@ -157,24 +160,24 @@ export default function BookingsPanel() {
           </label>
           {city && !searchingRef && (
             <button type="button" className="admin-btn admin-btn--ghost" onClick={() => setCity("")}>
-              Clear
+              {t("Clear")}
             </button>
           )}
           <button type="button" className="admin-btn" onClick={load}>
-            Refresh
+            {t("Refresh")}
           </button>
         </div>
       </div>
 
       <div className="admin-bookings-layout">
         <div className="admin-bookings-main">
-          {loading && <p className="admin-muted">Loading…</p>}
+          {loading && <p className="admin-muted">{t("Loading…")}</p>}
           {error && <p className="admin-error">{error}</p>}
           {!loading && !error && bookings.length === 0 && (
-            <p className="admin-muted">No bookings.</p>
+            <p className="admin-muted">{t("No bookings.")}</p>
           )}
           {!loading && !error && bookings.length > 0 && visibleBookings.length === 0 && (
-            <p className="admin-muted">No bookings on {formatDateLong(selectedISO)}.</p>
+            <p className="admin-muted">{t("No bookings on {date}.", { date: fmtDate(selectedISO) })}</p>
           )}
 
           <div className="admin-bookings">
@@ -185,8 +188,9 @@ export default function BookingsPanel() {
         </div>
 
         <aside className="admin-cal">
-          <h3 className="admin-cal__title">Calendar</h3>
+          <h3 className="admin-cal__title">{t("Calendar")}</h3>
           <DayPicker
+            locale={locale === "es" ? dayPickerEs : undefined}
             mode="single"
             selected={selectedDay}
             onSelect={setSelectedDay}
@@ -196,21 +200,19 @@ export default function BookingsPanel() {
           />
           {selectedISO ? (
             <div className="admin-cal__selected">
-              <span>
-                Showing {formatDateLong(selectedISO)}
-              </span>
+              <span>{t("Showing {date}", { date: fmtDate(selectedISO) })}</span>
               <button
                 type="button"
                 className="admin-btn admin-btn--ghost"
                 onClick={() => setSelectedDay(undefined)}
               >
-                Show all dates
+                {t("Show all dates")}
               </button>
             </div>
           ) : (
             <p className="admin-cal__legend">
               <span className="admin-cal__legend-swatch" aria-hidden="true" />
-              Dates with bookings
+              {t("Dates with bookings")}
             </p>
           )}
         </aside>
@@ -220,6 +222,7 @@ export default function BookingsPanel() {
 }
 
 function BookingCard({ booking: b, onUpdated, onDeleted }) {
+  const { t, fmtDate, canEdit, locale } = useAdmin();
   const [editingTimes, setEditingTimes] = useState(false);
   const [dropoff, setDropoff] = useState(b.dropoffLatestTime || "09:00");
   const [pickup, setPickup] = useState(b.pickupEarliestTime || "11:00");
@@ -307,33 +310,33 @@ function BookingCard({ booking: b, onUpdated, onDeleted }) {
     <article className="admin-booking">
       <div className="admin-booking__head">
         <div>
-          <div className="admin-booking__date">Event: {formatDateLong(b.eventDate)}</div>
+          <div className="admin-booking__date">{t("Event: {date}", { date: fmtDate(b.eventDate) })}</div>
           <div className="admin-booking__customer">
             {b.customerName} · {b.customerPhone} · {b.customerEmail}
           </div>
-          <div className="admin-booking__booked">Booked {fmtBookedAt(b.createdAt)}</div>
+          <div className="admin-booking__booked">{t("Booked {when}", { when: fmtBookedAt(b.createdAt, locale) })}</div>
           <div className="admin-booking__ref">
-            Ref:{" "}
+            {t("Ref:")}{" "}
             <button
               type="button"
               className="admin-booking__ref-btn"
               onClick={copyRef}
-              title="Copy booking reference"
+              title={t("Copy booking reference")}
             >
               <code>{b.id}</code>
-              <span className="admin-booking__ref-action">{copied ? "copied" : "copy"}</span>
+              <span className="admin-booking__ref-action">{copied ? t("copied") : t("copy")}</span>
             </button>
           </div>
         </div>
         <div className="admin-booking__badges">
-          {b.source === "MANUAL" && <span className="admin-chip admin-chip--manual">Manual</span>}
-          <span className={`admin-status admin-status--${b.status.toLowerCase()}`}>{b.status}</span>
+          {b.source === "MANUAL" && <span className="admin-chip admin-chip--manual">{t("Manual")}</span>}
+          <span className={`admin-status admin-status--${b.status.toLowerCase()}`}>{t(b.status)}</span>
         </div>
       </div>
 
       <div className="admin-booking__grid">
         <div>
-          <h4>Items</h4>
+          <h4>{t("Items")}</h4>
           <ul className="admin-booking__items">
             {b.lines.map((l, i) => (
               <li key={i}>
@@ -343,45 +346,53 @@ function BookingCard({ booking: b, onUpdated, onDeleted }) {
           </ul>
         </div>
         <div>
-          <h4>Delivery</h4>
+          <h4>{t("Delivery")}</h4>
           <address className="admin-booking__address">{b.deliveryAddress}</address>
           <div className="admin-booking__times">
-            Drop-off by {fmtTime(b.dropoffLatestTime)}, pickup from {fmtTime(b.pickupEarliestTime)}
-            {b.pickupSameDay ? " (same day ok)" : ""}{" "}
-            {b.timesConfirmed ? <span className="admin-chip">times confirmed</span> : <span className="admin-chip admin-chip--warn">unconfirmed</span>}
+            {t("Drop-off by {dropoff}, pickup from {pickup}", { dropoff: fmtTime(b.dropoffLatestTime), pickup: fmtTime(b.pickupEarliestTime) })}
+            {b.pickupSameDay ? ` ${t("(same day ok)")}` : ""}{" "}
+            {b.timesConfirmed ? <span className="admin-chip">{t("times confirmed")}</span> : <span className="admin-chip admin-chip--warn">{t("unconfirmed")}</span>}
           </div>
         </div>
         <div>
-          <h4>Payment</h4>
+          <h4>{t("Payment")}</h4>
           <div className="admin-booking__pay">
             {/* DEPOSIT with nothing paid = a no-deposit reservation (or an unpaid manual booking). */}
-            {b.paymentMode === "FULL" ? "Full" : b.amountPaidCents > 0 ? "Deposit" : "Pay on delivery"} · total{" "}
+            {b.paymentMode === "FULL" ? t("Full") : b.amountPaidCents > 0 ? t("Deposit") : t("Pay on delivery")} · {t("total")}{" "}
             {formatCents(b.totalCents)}
-            {b.smallOrderFeeCents > 0 ? `, incl. ${formatCents(b.smallOrderFeeCents)} small-order fee` : ""}
-            {b.discountCents > 0 ? ` after ${formatCents(b.discountCents)} off` : ""}
+            {b.smallOrderFeeCents > 0 ? t(", incl. {fee} small-order fee", { fee: formatCents(b.smallOrderFeeCents) }) : ""}
+            {b.discountCents > 0 ? t(" after {amount} off", { amount: formatCents(b.discountCents) }) : ""}
             {/* Web bookings: totalCents excludes tax (taxCents is stored beside it).
                 Manual bookings: tax is folded into totalCents up front — don't double-count it. */}
-            {b.source === "WEB" && b.taxCents ? ` (+${formatCents(b.taxCents)} tax)` : ""}
+            {b.source === "WEB" && b.taxCents ? t(" (+{tax} tax)", { tax: formatCents(b.taxCents) }) : ""}
             <br />
-            Paid {formatCents(b.amountPaidCents)}
+            {t("Paid {amount}", { amount: formatCents(b.amountPaidCents) })}
             {b.paymentMethod ? ` (${b.paymentMethod})` : ""}
             {b.balanceDueCents > 0 ? (
               <>
                 {" · "}
-                <strong>balance due {formatCents(b.balanceDueCents)}</strong>
+                <strong>{t("balance due {amount}", { amount: formatCents(b.balanceDueCents) })}</strong>
               </>
             ) : (
-              <> · paid in full{b.balanceCollectedMethod ? ` (${b.balanceCollectedMethod})` : ""}</>
+              <> · {t("paid in full")}{b.balanceCollectedMethod ? ` (${b.balanceCollectedMethod})` : ""}</>
             )}
           </div>
           {b.clickId && (
             <div className="admin-booking__click admin-muted">
-              Came from a Google ad ({b.clickIdType}): <code>{b.clickId}</code>
+              {t("Came from a Google ad")} ({b.clickIdType}): <code>{b.clickId}</code>
             </div>
           )}
         </div>
       </div>
 
+      {!canEdit ? (
+        b.adminNote && (
+          <div className="admin-booking__note">
+            <h4>{t("Internal note")}</h4>
+            <p>{b.adminNote}</p>
+          </div>
+        )
+      ) : (
       <div className="admin-booking__note">
         <label htmlFor={`note-${b.id}`}>Internal note</label>
         <textarea
@@ -399,9 +410,11 @@ function BookingCard({ booking: b, onUpdated, onDeleted }) {
           {noteSaved && <span className="admin-chip">saved</span>}
         </div>
       </div>
+      )}
 
       {err && <p className="admin-error">{err}</p>}
 
+      {canEdit && (
       <div className="admin-booking__actions">
         {!editingTimes ? (
           <button type="button" className="admin-btn" onClick={() => setEditingTimes(true)} disabled={busy}>
@@ -498,6 +511,7 @@ function BookingCard({ booking: b, onUpdated, onDeleted }) {
           </button>
         )}
       </div>
+      )}
     </article>
   );
 }

@@ -1464,3 +1464,16 @@
   background: var(--color-accent);
   border-radius: 0 4px 4px 0;
 }
+
+/* ─── Accounts ──────────────────────────────────────────────────────────── */
+.admin__name {
+  font-weight: 700;
+  color: #fff;
+}
+.admin__role {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+.admin-readonly-banner {
+  margin-bottom: var(--space-4);
+}

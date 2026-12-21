@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
+import { es as dayPickerEs } from "react-day-picker/locale";
 import {
   listProducts,
   patchProduct,
@@ -10,7 +11,9 @@ import {
   getInventoryAvailability,
 } from "../../lib/admin";
 import { compressToWebp } from "../../lib/image";
-import { toISODate, formatDateLong } from "../../lib/availability";
+import { toISODate } from "../../lib/availability";
+import { formatCents } from "../../lib/format";
+import { useAdmin } from "./adminContext";
 
 /** "YYYY-MM-DD" → local Date at midnight. */
 const isoToLocalDate = (iso) => {
@@ -24,6 +27,7 @@ const CATEGORY_OPTIONS = [
 ];
 
 export default function InventoryPanel() {
+  const { t, canEdit } = useAdmin();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -37,19 +41,23 @@ export default function InventoryPanel() {
 
   return (
     <section className="admin-panel">
-      <h2 className="admin-panel__title">Inventory</h2>
-      <p className="admin-muted">
-        Edit prices, stock, and availability — changes show on the website right away. Set stock to 0
-        (or turn off Active) to stop taking bookings for an item.
-      </p>
+      <h2 className="admin-panel__title">{t("Inventory")}</h2>
+      {canEdit && (
+        <p className="admin-muted">
+          Edit prices, stock, and availability — changes show on the website right away. Set stock to 0
+          (or turn off Active) to stop taking bookings for an item.
+        </p>
+      )}
       {error && <p className="admin-error">{error}</p>}
 
       <InventoryCalendar />
 
-      <AddItemForm onCreated={(p) => setProducts((list) => [p, ...list])} />
+      {canEdit && <AddItemForm onCreated={(p) => setProducts((list) => [p, ...list])} />}
 
       {loading ? (
-        <p className="admin-muted">Loading…</p>
+        <p className="admin-muted">{t("Loading…")}</p>
+      ) : !canEdit ? (
+        <ReadOnlyProducts products={products} />
       ) : (
         <table className="admin-table admin-inv-table">
           <thead>
@@ -81,10 +89,44 @@ export default function InventoryPanel() {
   );
 }
 
+/** Read-only accounts: the catalog as a plain list, nothing editable. */
+function ReadOnlyProducts({ products }) {
+  const { t } = useAdmin();
+  return (
+    <div className="admin-table-scroll">
+      <table className="admin-table">
+        <thead>
+          <tr>
+            <th>{t("Item")}</th>
+            <th>{t("Category")}</th>
+            <th className="admin-num">{t("Price")}</th>
+            <th className="admin-num">{t("Stock")}</th>
+            <th>{t("Active")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.map((p) => (
+            <tr key={p.id}>
+              <td>{p.name}</td>
+              <td>{t(CATEGORY_OPTIONS.find((c) => c.value === p.category)?.label ?? p.category)}</td>
+              <td className="admin-num">
+                {formatCents(p.priceCents)} / {t(p.unit.toLowerCase())}
+              </td>
+              <td className="admin-num">{p.totalStock}</td>
+              <td>{p.active ? t("Yes") : t("No")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // Calendar that shows, for a chosen day, how much of each item is committed
 // (active reservations incl. the turnaround buffer) vs. available. Days are tinted:
 // amber = some inventory committed, red = an item is sold out or the day is blocked.
 function InventoryCalendar() {
+  const { t, fmtDate, locale } = useAdmin();
   const [month, setMonth] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState(() => new Date());
   // The visible month, padded a week each side so adjacent-month cells tint too.
@@ -147,6 +189,7 @@ function InventoryCalendar() {
     <div className="admin-invcal">
       <div className="admin-invcal__cal admin-cal">
         <DayPicker
+          locale={locale === "es" ? dayPickerEs : undefined}
           mode="single"
           month={month}
           onMonthChange={setMonth}
@@ -158,37 +201,37 @@ function InventoryCalendar() {
         />
         <ul className="admin-invcal__legend">
           <li>
-            <span className="admin-invcal__swatch admin-invcal__swatch--partial" /> Some committed
+            <span className="admin-invcal__swatch admin-invcal__swatch--partial" /> {t("Some committed")}
           </li>
           <li>
-            <span className="admin-invcal__swatch admin-invcal__swatch--full" /> Item sold out / blocked
+            <span className="admin-invcal__swatch admin-invcal__swatch--full" /> {t("Item sold out / blocked")}
           </li>
         </ul>
       </div>
 
       <div className="admin-invcal__detail">
         <h3 className="admin-invcal__title">
-          {selectedDay ? formatDateLong(dayKey) : "Pick a day"}
+          {selectedDay ? fmtDate(dayKey) : t("Pick a day")}
         </h3>
         {error && <p className="admin-error">{error}</p>}
-        {loading && <p className="admin-muted">Loading…</p>}
+        {loading && <p className="admin-muted">{t("Loading…")}</p>}
         {!loading && !error && (
           <>
             <p className="admin-muted admin-invcal__meta">
-              Deliveries: {dayData?.bookings ?? 0} / {data?.maxBookingsPerDay ?? "—"}
-              {dayData?.atCap ? " · at capacity" : ""}
-              {dayData?.globalBlackout ? " · day blocked" : ""}
+              {t("Deliveries:")} {dayData?.bookings ?? 0} / {data?.maxBookingsPerDay ?? "—"}
+              {dayData?.atCap ? ` · ${t("at capacity")}` : ""}
+              {dayData?.globalBlackout ? ` · ${t("day blocked")}` : ""}
             </p>
             {products.length === 0 ? (
-              <p className="admin-muted">No active inventory.</p>
+              <p className="admin-muted">{t("No active inventory.")}</p>
             ) : (
               <table className="admin-table admin-invcal__table">
                 <thead>
                   <tr>
-                    <th>Item</th>
-                    <th>Committed</th>
-                    <th>Available</th>
-                    <th>Total</th>
+                    <th>{t("Item")}</th>
+                    <th>{t("Committed")}</th>
+                    <th>{t("Available")}</th>
+                    <th>{t("Total")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -196,7 +239,7 @@ function InventoryCalendar() {
                     <tr key={r.slug} className={r.available === 0 ? "admin-invcal__row--full" : ""}>
                       <td>{r.name}</td>
                       <td>{r.reserved}</td>
-                      <td>{r.blackedOut ? "blocked" : r.available}</td>
+                      <td>{r.blackedOut ? t("blocked") : r.available}</td>
                       <td className="admin-muted">{r.totalStock}</td>
                     </tr>
                   ))}
