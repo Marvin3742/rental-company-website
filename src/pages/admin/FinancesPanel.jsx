@@ -31,7 +31,7 @@ const monthLabel = (key, withYear) => {
 const money = (c) => formatCents(c).replace(/\.00$/, "");
 
 export default function FinancesPanel() {
-  const [period, setPeriod] = useState("thisYear");
+  const [period, setPeriod] = useState("all");
   const [scope, setScope] = useState("all");
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -58,11 +58,11 @@ export default function FinancesPanel() {
         <h2 className="admin-panel__title">Finances</h2>
         <div className="admin-panel__controls">
           <select value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Period">
+            <option value="all">All time</option>
             <option value="thisYear">This year</option>
             <option value="last12">Last 12 months</option>
             <option value="lastYear">Last year</option>
             <option value="nextYear">Next year</option>
-            <option value="all">All time</option>
           </select>
           <select value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Which bookings">
             <option value="all">Upcoming + completed</option>
