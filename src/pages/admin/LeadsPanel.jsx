@@ -74,10 +74,23 @@ function LeadsList() {
   const [adsOnly, setAdsOnly] = useState(false);
   const [showPast, setShowPast] = useState(false);
 
+  const [refreshing, setRefreshing] = useState(false);
+
   const load = useCallback(() => {
-    listLeads().then(setLeads).catch((e) => setError(e.message));
+    return listLeads()
+      .then((rows) => {
+        setLeads(rows);
+        setError(null);
+      })
+      .catch((e) => setError(e.message));
   }, []);
-  useEffect(load, [load]);
+  const refresh = () => {
+    setRefreshing(true);
+    load().finally(() => setRefreshing(false));
+  };
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const replace = (updated) => setLeads((list) => list.map((l) => (l.id === updated.id ? updated : l)));
   const remove = (id) => setLeads((list) => list.filter((l) => l.id !== id));
@@ -122,6 +135,9 @@ function LeadsList() {
             {t("Include past event dates")}
           </label>
         )}
+        <button type="button" className="admin-btn" onClick={refresh} disabled={refreshing}>
+          {refreshing ? t("Refreshing…") : t("Refresh")}
+        </button>
         <span className="admin-panel__count">{leads ? t("{n} shown", { n: visible.length }) : ""}</span>
       </div>
       {error && <p className="admin-error">{error}</p>}

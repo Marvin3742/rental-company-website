@@ -3,6 +3,7 @@
 const ES = {
   // Shell, tabs, login
   "Loading…": "Cargando…",
+  "Refreshing…": "Actualizando…",
   Bookings: "Reservas",
   Leads: "Clientes potenciales",
   Finances: "Finanzas",
