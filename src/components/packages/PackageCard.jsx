@@ -3,26 +3,29 @@ import Image from "../ui/Image";
 import AddToCartButton from "../cart/AddToCartButton";
 import { formatPrice } from "../../lib/format";
 import { packageEntry } from "../../store/cart";
+import { useT } from "../../lib/i18n";
 import "./PackageCard.css";
 
 export default function PackageCard({ pkg, featured = false }) {
+  const t = useT();
+  const name = t(pkg.name);
   // The items' regular total, struck through, when the package costs less.
   const savingsCents = (pkg.regularCents ?? 0) - pkg.priceCents;
   return (
     <article className={clsx("package-card", featured && "package-card--featured")}>
       <div className="package-card__media">
-        {pkg.image && <Image src={pkg.image} alt={`${pkg.name} setup`} />}
+        {pkg.image && <Image src={pkg.image} alt={t("{name} setup", { name })} />}
         {pkg.badge && (
-          <span className="package-card__badge">{pkg.badge}</span>
+          <span className="package-card__badge">{t(pkg.badge)}</span>
         )}
       </div>
 
       <div className="package-card__body">
         <header className="package-card__head">
-          <h3 className="package-card__name">{pkg.name}</h3>
+          <h3 className="package-card__name">{name}</h3>
           <p className="package-card__price">
             <span className="package-card__amount">{formatPrice(pkg.priceCents / 100)}</span>
-            <span className="package-card__price-suffix">/ day</span>
+            <span className="package-card__price-suffix">/ {t("day")}</span>
           </p>
         </header>
 
@@ -32,7 +35,7 @@ export default function PackageCard({ pkg, featured = false }) {
           </p>
         )}
 
-        {pkg.tagline && <p className="package-card__tagline">{pkg.tagline}</p>}
+        {pkg.tagline && <p className="package-card__tagline">{t(pkg.tagline)}</p>}
 
         <ul className="package-card__includes">
           {pkg.includes.map((item) => (
@@ -47,7 +50,7 @@ export default function PackageCard({ pkg, featured = false }) {
                   strokeLinejoin="round"
                 />
               </svg>
-              {item}
+              {t(item)}
             </li>
           ))}
         </ul>
@@ -57,7 +60,7 @@ export default function PackageCard({ pkg, featured = false }) {
           variant="primary"
           size="lg"
           className="package-card__cta"
-          ariaLabel={`Add ${pkg.name} to cart`}
+          ariaLabel={t("Add {name} to cart", { name })}
         />
       </div>
     </article>

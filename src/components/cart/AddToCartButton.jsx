@@ -3,6 +3,7 @@ import Button from "../ui/Button";
 import { useCart } from "../../store/cart";
 import { useToasts } from "../../store/toast";
 import { trackAddToCart } from "../../lib/analytics";
+import { useT } from "../../lib/i18n";
 
 const CartIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -27,10 +28,11 @@ export default function AddToCartButton({
   quantity = 1,
   variant = "primary",
   size = "md",
-  label = "Add to cart",
+  label,
   ariaLabel,
   className,
 }) {
+  const t = useT();
   const addItem = useCart((s) => s.addItem);
   const addToast = useToasts((s) => s.addToast);
   const [added, setAdded] = useState(false);
@@ -63,7 +65,7 @@ export default function AddToCartButton({
       aria-live="polite"
     >
       {added ? <CheckIcon /> : <CartIcon />}
-      {added ? "Added to cart" : label}
+      {added ? t("Added to cart") : label ?? t("Add to cart")}
     </Button>
   );
 }

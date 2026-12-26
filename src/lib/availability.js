@@ -28,11 +28,11 @@ export function toISODate(date) {
   return new Date(date.getTime() - tzOffsetMs).toISOString().slice(0, 10);
 }
 
-/** Format "YYYY-MM-DD" as a friendly label, e.g. "Tuesday, June 30, 2026". */
-export function formatDateLong(iso) {
+/** Format "YYYY-MM-DD" as a friendly label, e.g. "Tuesday, June 30, 2026" ("martes, 30 de junio de 2026" for "es"). */
+export function formatDateLong(iso, lang = "en") {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(lang === "es" ? "es-US" : "en-US", {
     weekday: "long",
     year: "numeric",
     month: "long",

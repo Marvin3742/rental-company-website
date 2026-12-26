@@ -5,10 +5,12 @@ import SectionHeading from "../ui/SectionHeading";
 import PackageCard from "../packages/PackageCard";
 import { fetchPackages } from "../../lib/catalog";
 import { featuredPackagesSection } from "../../data/content";
+import { useT } from "../../lib/i18n";
 import "./FeaturedPackages.css";
 
 export default function FeaturedPackages() {
   const [packages, setPackages] = useState(null);
+  const t = useT();
 
   useEffect(() => {
     let cancelled = false;
@@ -26,9 +28,9 @@ export default function FeaturedPackages() {
     <section className="featured-packages" id="packages">
       <Container>
         <SectionHeading
-          eyebrow={featuredPackagesSection.eyebrow}
-          title={featuredPackagesSection.title}
-          subtitle={featuredPackagesSection.subtitle}
+          eyebrow={t(featuredPackagesSection.eyebrow)}
+          title={t(featuredPackagesSection.title)}
+          subtitle={t(featuredPackagesSection.subtitle)}
           align="center"
         />
 
@@ -39,7 +41,7 @@ export default function FeaturedPackages() {
         </div>
 
         <p className="featured-packages__alt">
-          <Link to="/rentals">{featuredPackagesSection.altLinkText}</Link>
+          <Link to="/rentals">{t(featuredPackagesSection.altLinkText)}</Link>
         </p>
       </Container>
     </section>

@@ -1,15 +1,20 @@
 import { Helmet } from "react-helmet-async";
 import { business } from "../data/business";
+import { useLang, translate } from "./i18n";
 
 // The www host is the real one (the bare domain redirects to it), so canonical
 // URLs point straight at it.
 const SITE_URL = "https://www.solimareventrentals.com";
 
-export default function SeoHead({ title, description, path = "/", image }) {
+// title and description are given in English and shown in the visitor's language.
+export default function SeoHead({ title: enTitle, description: enDescription, path = "/", image }) {
+  const lang = useLang((s) => s.lang);
+  const title = translate(lang, enTitle);
+  const description = translate(lang, enDescription);
   const url = `${SITE_URL}${path}`;
   const fullTitle = title ? `${business.name} | ${title}` : business.name;
   return (
-    <Helmet>
+    <Helmet htmlAttributes={{ lang }}>
       <title>{fullTitle}</title>
       {description && <meta name="description" content={description} />}
       <link rel="canonical" href={url} />

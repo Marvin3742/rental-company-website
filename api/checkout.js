@@ -84,7 +84,7 @@ export default withApi({
     // the calendar with fake holds. 15/10min is far above any real customer.
     rateLimit(`checkout:${clientIp(req)}`, { max: 15, windowMs: 10 * 60 * 1000 });
 
-    const { eventDate, lines, customer, paymentMode, discountCode, clickId, leadId } = req.body ?? {};
+    const { eventDate, lines, customer, paymentMode, discountCode, clickId, leadId, lang } = req.body ?? {};
     // A reservation keeps its inventory until the owner cancels it (nothing paid,
     // no expiry), so allow far fewer of those per IP than 32-minute holds.
     if (paymentMode === "RESERVE") rateLimit(`reserve:${clientIp(req)}`, { max: 5, windowMs: 60 * 60 * 1000 });
@@ -127,6 +127,8 @@ export default withApi({
     const stripe = getStripe();
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      // The Stripe page in the language the customer used on the site (Latin American Spanish).
+      locale: lang === "es" ? "es-419" : "auto",
       line_items: buildLineItems(hold),
       customer_email: booking.customerEmail,
       client_reference_id: booking.id,

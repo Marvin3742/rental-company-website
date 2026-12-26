@@ -5,9 +5,11 @@ import Image from "../components/ui/Image";
 import FaqAccordion from "../components/faq/FaqAccordion";
 import { about, faqSection as faqSectionContent, business } from "../data/content";
 import { telHref, formatPhone } from "../lib/format";
+import { useT } from "../lib/i18n";
 import "./AboutFaqPage.css";
 
 export default function AboutFaqPage() {
+  const t = useT();
   return (
     <>
       <SeoHead
@@ -20,17 +22,17 @@ export default function AboutFaqPage() {
         <Container>
           <div className="about__grid">
             <div className="about__copy">
-              <span className="about__eyebrow">{about.eyebrow}</span>
-              <h1 className="about__headline">{about.headline}</h1>
+              <span className="about__eyebrow">{t(about.eyebrow)}</span>
+              <h1 className="about__headline">{t(about.headline)}</h1>
               {about.paragraphs.map((p, i) => (
-                <p key={i}>{p}</p>
+                <p key={i}>{t(p)}</p>
               ))}
-              <p className="about__mission">{about.mission}</p>
-              <p className="about__closer">{about.closer}</p>
+              <p className="about__mission">{t(about.mission)}</p>
+              <p className="about__closer">{t(about.closer)}</p>
             </div>
 
             <div className="about__media">
-              <Image src="/images/about/naples-pier.jpg" alt="Solimar Party Rentals setup" eager />
+              <Image src="/images/about/naples-pier.jpg" alt={t("Solimar Party Rentals setup")} eager />
             </div>
 
           </div>
@@ -40,20 +42,20 @@ export default function AboutFaqPage() {
       <section className="faq-section">
         <Container narrow>
           <SectionHeading
-            eyebrow={faqSectionContent.eyebrow}
-            title={faqSectionContent.title}
-            subtitle={faqSectionContent.subtitle}
+            eyebrow={t(faqSectionContent.eyebrow)}
+            title={t(faqSectionContent.title)}
+            subtitle={t(faqSectionContent.subtitle)}
           />
           <FaqAccordion />
 
           <div className="faq-section__close">
-            <p>{faqSectionContent.followUpLine1}</p>
+            <p>{t(faqSectionContent.followUpLine1)}</p>
             <p>
-              Call us at{" "}
+              {t("Call us at")}{" "}
               <a href={telHref(business.phone)} data-track-location="about">
                 {formatPhone(business.phone)}
               </a>{" "}
-              {faqSectionContent.followUpLine2}
+              {t(faqSectionContent.followUpLine2)}
             </p>
           </div>
         </Container>

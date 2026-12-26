@@ -2,9 +2,11 @@ import Container from "../ui/Container";
 import Button from "../ui/Button";
 import BookButton from "../ui/BookButton";
 import { business, hero } from "../../data/content";
+import { useT } from "../../lib/i18n";
 import "./Hero.css";
 
 export default function Hero() {
+  const t = useT();
   return (
     <section className="hero">
       <div className="hero__bg" aria-hidden="true">
@@ -28,11 +30,11 @@ export default function Hero() {
             <br />
             <span className="hero__accent">{hero.titleAccent}</span>
           </h1>
-          <p className="hero__subtitle">{hero.subtitle}</p>
+          <p className="hero__subtitle">{t(hero.subtitle)}</p>
           <div className="hero__actions">
-            <BookButton size="lg" label={hero.primaryCta} showNumber={false} />
+            <BookButton size="lg" label={t(hero.primaryCta)} showNumber={false} />
             <Button to="/rentals" variant="ghost" size="lg">
-              {hero.secondaryCta}
+              {t(hero.secondaryCta)}
             </Button>
           </div>
         </div>

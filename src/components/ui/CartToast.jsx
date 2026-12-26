@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import Image from "./Image";
 import { useToasts } from "../../store/toast";
+import { useT } from "../../lib/i18n";
 import "./CartToast.css";
 
 const AUTO_DISMISS_MS = 3600;
@@ -32,6 +33,7 @@ const ArrowIcon = () => (
  */
 function ToastCard({ toast, onDismiss }) {
   const { name, image, quantity, nonce } = toast;
+  const t = useT();
   const [leaving, setLeaving] = useState(false);
   const timer = useRef(null);
   const pausedRef = useRef(false);
@@ -82,18 +84,18 @@ function ToastCard({ toast, onDismiss }) {
           <span className="cart-toast__check" aria-hidden="true">
             <CheckIcon />
           </span>
-          Added to cart
+          {t("Added to cart")}
         </p>
         <p className="cart-toast__name">
-          {name}
+          {t(name)}
           {quantity > 1 && <span className="cart-toast__qty">&times;{quantity}</span>}
         </p>
         <Link to="/cart" className="cart-toast__link" onClick={beginLeave}>
-          View cart
+          {t("View cart")}
           <ArrowIcon />
         </Link>
       </div>
-      <button type="button" className="cart-toast__close" onClick={beginLeave} aria-label="Dismiss notification">
+      <button type="button" className="cart-toast__close" onClick={beginLeave} aria-label={t("Dismiss notification")}>
         <CloseIcon />
       </button>
     </div>

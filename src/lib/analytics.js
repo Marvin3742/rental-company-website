@@ -80,6 +80,11 @@ export function trackEvent(name, params = {}) {
   gtag("event", name, params);
 }
 
+/** The site language ("en" | "es") as a GA4 user property, to compare the funnel by language. */
+export function setSiteLanguage(lang) {
+  gtag("set", "user_properties", { site_language: lang });
+}
+
 let initialized = false;
 
 /** Once, at app start: configure Google Ads, keep an ad click id, watch phone links. */

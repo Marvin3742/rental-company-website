@@ -2,10 +2,12 @@ import { Link } from "react-router-dom";
 import Container from "../ui/Container";
 import { business, footer as footerContent } from "../../data/content";
 import { telHref, formatPhone, mailtoHref } from "../../lib/format";
+import { useT } from "../../lib/i18n";
 import "./Footer.css";
 
 export default function Footer() {
   const year = new Date().getFullYear();
+  const t = useT();
   return (
     <footer className="site-footer">
       <Container>
@@ -31,7 +33,7 @@ export default function Footer() {
               </li>
               <li>
                 <a href={business.Facebook} target="_blank" rel="noreferrer">
-                  <span aria-hidden="true"></span> Follow us on Facebook
+                  <span aria-hidden="true"></span> {t("Follow us on Facebook")}
                 </a>
               </li>
             </ul>
@@ -44,16 +46,17 @@ export default function Footer() {
                 <li key={area}>{area}{footerContent.serviceAreaSuffix}</li>
               ))}
             </ul>
-            <p className="site-footer__hours">{business.hours}</p>
+            <p className="site-footer__hours">{t(business.hours)}</p>
           </div>
         </div>
 
         <div className="site-footer__bottom">
           <p>
-            © {year} {business.name}. Family-owned in {business.city}. <Link to="/privacy">Privacy Policy</Link>
+            © {year} {business.name}. {t("Family-owned in {city}.", { city: business.city })}{" "}
+            <Link to="/privacy">{t("Privacy Policy")}</Link>
           </p>
           <p>
-            {footerContent.bottomCta} —{" "}
+            {t(footerContent.bottomCta)} —{" "}
             <a href={telHref(business.phone)} data-track-location="footer">
               {formatPhone(business.phone)}
             </a>

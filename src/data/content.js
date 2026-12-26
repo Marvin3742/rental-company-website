@@ -1,7 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // SITE CONTENT — marketing copy & configuration.
 // Edit text here (business info, nav, hero, About, FAQs, gallery, footer) and the
-// site updates automatically. The rental CATALOG (products & packages) is NOT
+// site updates automatically. SPANISH: each English text here is also the key of
+// its Spanish version in src/data/es.js. When you change English text, change
+// the key (and the Spanish) there too, or that text shows in English on the
+// Spanish site. `npm test` lists any text that has no Spanish yet. The rental CATALOG (products & packages) is NOT
 // here — it's database-driven and managed in /admin (seed defaults live in
 // prisma/seed-data.js).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -90,7 +93,18 @@ export const galleryPreviewSection = {
 export const rentalsPage = {
   seo: {
     title:       "Event Rentals & Packages | Naples, Bonita Springs, Marco Island",
-    description: "Browse our event rental packages and individual items. Tents, tables, chairs, and bounce houses. Free delivery & setup in Naples.",
+    description: "Browse our event rental packages and individual items. Tents, tables, chairs, and water slides. Free delivery & setup in Naples.",
+  },
+  // The strip above the products: what ad visitors need to know before adding
+  // anything. A point can be { deposit, noDeposit } like the FAQs below.
+  pitch: {
+    points: [
+      "Free Delivery in Naples",
+      {
+        deposit:   "Reserve Online with a {depositPct}% Deposit",
+        noDeposit: "Reserve Online, Pay on Delivery",
+      },
+    ],
   },
   packagesSection: {
     title:    "PACKAGES",

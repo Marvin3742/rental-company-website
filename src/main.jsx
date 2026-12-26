@@ -6,10 +6,12 @@ import "@fontsource/montserrat/500.css";
 import "@fontsource/montserrat/700.css";
 import "./styles/global.css";
 import App from "./App";
-import { initAds } from "./lib/analytics";
+import { initAds, setSiteLanguage } from "./lib/analytics";
+import { useLang } from "./lib/i18n";
 
 // Before the router mounts, so an ad click id in the landing URL is read as-is.
 initAds();
+setSiteLanguage(useLang.getState().lang);
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

@@ -3,11 +3,13 @@ import clsx from "clsx";
 import { faqs } from "../../data/faqs";
 import { useSettings } from "../../lib/settings";
 import { settingsCopy } from "../../lib/settingsCopy";
+import { useT } from "../../lib/i18n";
 import "./FaqAccordion.css";
 
 export default function FaqAccordion() {
   const [openIndexes, setOpenIndexes] = useState(() => new Set());
   const settings = useSettings();
+  const t = useT();
 
   function toggle(index) {
     setOpenIndexes((prev) => {
@@ -40,7 +42,7 @@ export default function FaqAccordion() {
                   aria-controls={panelId}
                   onClick={() => toggle(index)}
                 >
-                  <span>{f.question}</span>
+                  <span>{t(f.question)}</span>
                   <span className="faq__icon" aria-hidden="true">
                     {isOpen ? "−" : "+"}
                   </span>
@@ -53,7 +55,7 @@ export default function FaqAccordion() {
                 className="faq__a"
                 hidden={!isOpen}
               >
-                <p>{settingsCopy(f.answer, settings)}</p>
+                <p>{settingsCopy(t.copy(f.answer), settings)}</p>
               </div>
             </div>
           );

@@ -2,6 +2,7 @@ import SeoHead from "../lib/seo";
 import Container from "../components/ui/Container";
 import { business, privacyPolicy } from "../data/content";
 import { telHref, formatPhone, mailtoHref } from "../lib/format";
+import { useT } from "../lib/i18n";
 import "./AboutFaqPage.css";
 import "./PrivacyPage.css";
 
@@ -15,6 +16,7 @@ const formatUpdated = (iso) =>
   });
 
 export default function PrivacyPage() {
+  const t = useT();
   return (
     <>
       <SeoHead
@@ -26,7 +28,12 @@ export default function PrivacyPage() {
       <section className="about privacy">
         <Container narrow>
           <div className="about__copy">
-            <h1 className="about__headline">Privacy Policy</h1>
+            <h1 className="about__headline">{t("Privacy Policy")}</h1>
+            {t.lang === "es" && (
+              <p className="privacy__updated">
+                Esta política está disponible solo en inglés. Si tiene preguntas, llámenos o escríbanos.
+              </p>
+            )}
             <p className="privacy__updated">Last updated: {formatUpdated(privacyPolicy.lastUpdated)}</p>
             <p>{privacyPolicy.intro}</p>
             {privacyPolicy.sections.map((s) => (

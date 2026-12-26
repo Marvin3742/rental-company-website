@@ -7,10 +7,12 @@ import { fetchProducts } from "../../lib/catalog";
 import { formatPrice } from "../../lib/format";
 import { productEntry } from "../../store/cart";
 import { popularRentalsSection as copy } from "../../data/content";
+import { useT } from "../../lib/i18n";
 import "./PopularRentals.css";
 
 export default function PopularRentals() {
   const [items, setItems] = useState(null); // null = loading
+  const t = useT();
 
   useEffect(() => {
     let cancelled = false;
@@ -35,7 +37,7 @@ export default function PopularRentals() {
   return (
     <section className="popular" aria-labelledby="popular-title">
       <Container>
-        <h2 id="popular-title" className="popular__title">{copy.title}</h2>
+        <h2 id="popular-title" className="popular__title">{t(copy.title)}</h2>
 
         <div className="popular__grid">
           {items === null
@@ -47,11 +49,11 @@ export default function PopularRentals() {
                   </Link>
                   <div className="popular__body">
                     <h3 className="popular__name">
-                      <Link to="/rentals">{item.name}</Link>
+                      <Link to="/rentals">{t(item.name)}</Link>
                     </h3>
                     <p className="popular__price">
                       <span className="popular__amount">{formatPrice(item.priceCents / 100)}</span>
-                      <span className="popular__unit">/ {item.unit}</span>
+                      <span className="popular__unit">/ {t(item.unit)}</span>
                     </p>
                     <AddToCartButton
                       entry={productEntry(item)}
@@ -60,8 +62,8 @@ export default function PopularRentals() {
                       className="popular__cta"
                       ariaLabel={
                         item.addQuantity > 1
-                          ? `Add ${item.addQuantity} ${item.name} to cart`
-                          : `Add ${item.name} to cart`
+                          ? t("Add {n} {name} to cart", { n: item.addQuantity, name: t(item.name) })
+                          : t("Add {name} to cart", { name: t(item.name) })
                       }
                     />
                   </div>
@@ -70,7 +72,7 @@ export default function PopularRentals() {
         </div>
 
         <p className="popular__more">
-          <Link to="/rentals">{copy.cta} →</Link>
+          <Link to="/rentals">{t(copy.cta)} →</Link>
         </p>
       </Container>
     </section>

@@ -3,40 +3,44 @@
 }
 
 @media (max-width: 899px) {
+  /* One small navy pill, centered at the bottom: Call us | Text us. */
   .mobile-contact {
     position: fixed;
-    inset: auto 0 0 0;
+    left: 50%;
+    bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
     z-index: 40;
     display: flex;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
-    background: #fff;
-    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.12);
+    transform: translateX(-50%);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-deep);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
   }
 
   .mobile-contact__btn {
-    flex: 1;
-    padding: 12px;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 13px;
     color: #fff;
+    font-size: 0.8125rem;
     font-weight: 700;
-    text-align: center;
+    line-height: 1.2;
+    white-space: nowrap;
     text-decoration: none;
   }
 
-  .mobile-contact__btn--text {
-    background: var(--color-accent-soft);
-    color: var(--color-accent-deep);
+  .mobile-contact__btn + .mobile-contact__btn {
+    border-left: 1px solid rgba(255, 255, 255, 0.3);
   }
 
-  /* Room so the bar never covers the end of the page. */
+  /* Room so the pill never covers the end of the page. */
   body:has(.mobile-contact) {
-    padding-bottom: 76px;
+    padding-bottom: 52px;
   }
 
-  /* Cart toasts sit above the bar. */
+  /* Cart toasts sit above the pill. */
   body:has(.mobile-contact) .cart-toast-host {
-    bottom: 88px;
+    bottom: 60px;
   }
 }

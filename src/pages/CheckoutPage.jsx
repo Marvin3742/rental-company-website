@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { DayPicker } from "react-day-picker";
+import { es as dayPickerEs } from "react-day-picker/locale";
 import "react-day-picker/style.css";
 import SeoHead from "../lib/seo";
 import Container from "../components/ui/Container";
@@ -23,6 +24,7 @@ import {
   rememberCustomerForConversion,
 } from "../lib/analytics";
 import { business, checkoutNotice } from "../data/content";
+import { useT } from "../lib/i18n";
 import "./CheckoutPage.css";
 
 const startOfToday = () => {
@@ -54,6 +56,7 @@ const PICKUP_OPTIONS = buildTimeOptions(6 * 60 + 30, 15 * 60);
 export default function CheckoutPage() {
   const items = useCart((s) => s.items);
   const subtotal = useCart(selectSubtotalCents);
+  const t = useT();
 
   const settings = useSettings(); // live Admin → Settings values; null until loaded
   const depositPct = settings?.depositPct;
@@ -206,9 +209,9 @@ export default function CheckoutPage() {
       <section className="checkout-page">
         <Container narrow>
           <SeoHead title="Checkout" path="/checkout" />
-          <h1 className="checkout-page__title">Checkout </h1>
+          <h1 className="checkout-page__title">{t("Checkout")}</h1>
           <p className="checkout-page__empty">
-            Your cart is empty. <Link to="/rentals">Browse rentals</Link> to get started.
+            {t("Your cart is empty.")} <Link to="/rentals">{t("Browse rentals")}</Link> {t("to get started.")}
           </p>
         </Container>
       </section>
@@ -229,7 +232,11 @@ export default function CheckoutPage() {
   const payNowCents = paymentMode === "FULL" ? totalCents : depositCents;
   const balanceCents = totalCents - payNowCents;
   const payLaterTitle =
-    depositPct == null ? "…" : payLaterMode === "RESERVE" ? "Reserve now, pay on delivery" : `Pay ${depositPct}% deposit now`;
+    depositPct == null
+      ? "…"
+      : payLaterMode === "RESERVE"
+        ? t("Reserve now, pay on delivery")
+        : t("Pay {pct}% deposit now", { pct: depositPct });
 
   const applyDiscount = async () => {
     const code = discountInput.trim();
@@ -246,13 +253,13 @@ export default function CheckoutPage() {
         setDiscount(null);
         setDiscountStatus("error");
         setDiscountError(
-          result.reason === "already_used" ? "That code has already been used." : "That code isn't valid."
+          result.reason === "already_used" ? t("That code has already been used.") : t("That code isn't valid.")
         );
       }
     } catch (err) {
       setDiscount(null);
       setDiscountStatus("error");
-      setDiscountError(err.message || "Couldn't check that code.");
+      setDiscountError(t(err.message || "Couldn't check that code."));
     }
   };
 
@@ -309,6 +316,7 @@ export default function CheckoutPage() {
           pickupSameDay: form.pickupSameDay,
         },
         paymentMode,
+        lang: t.lang,
         discountCode: discountStatus === "applied" ? discount?.code : undefined,
         clickId: getClickId(),
         leadId: getLeadId(),
@@ -322,20 +330,20 @@ export default function CheckoutPage() {
         // Someone else claimed the code between preview and submit — drop it
         // so the customer isn't stuck retrying with a now-dead code.
         clearDiscount();
-        setSubmitError(err.message);
+        setSubmitError(t(err.message));
       } else if (err.status === 409) {
         // Re-check so the calendar feedback updates. This clears submitError,
         // so it has to run before the message is set.
         handleSelectDate(selectedDate);
         setSubmitError(
           err.shortfalls?.length
-            ? `No longer available for this date: ${err.shortfalls
-                .map((s) => s.name)
-                .join(", ")}. Please pick another date or reduce quantities.`
-            : err.message
+            ? t("No longer available for this date: {items}. Please pick another date or reduce quantities.", {
+                items: err.shortfalls.map((s) => t(s.name)).join(", "),
+              })
+            : t(err.message)
         );
       } else {
-        setSubmitError(err.message || "Something went wrong. Please try again.");
+        setSubmitError(t(err.message || "Something went wrong. Please try again."));
       }
       setSubmitting(false);
     }
@@ -345,7 +353,7 @@ export default function CheckoutPage() {
     <section className="checkout-page">
       <Container>
         <SeoHead title="Checkout" description="Book your event rentals online." path="/checkout" />
-        <h1 className="checkout-page__title">Checkout</h1>
+        <h1 className="checkout-page__title">{t("Checkout")}</h1>
 
         <section className="checkout-notice" role="note" aria-labelledby="checkout-notice-title">
           <div className="checkout-notice__head">
@@ -367,13 +375,13 @@ export default function CheckoutPage() {
               <path d="M12 7.75h.01" />
             </svg>
             <h2 id="checkout-notice-title" className="checkout-notice__title">
-              {checkoutNotice.title}
+              {t(checkoutNotice.title)}
             </h2>
           </div>
-          {checkoutNotice.intro && <p className="checkout-notice__intro">{checkoutNotice.intro}</p>}
+          {checkoutNotice.intro && <p className="checkout-notice__intro">{t(checkoutNotice.intro)}</p>}
           <ul className="checkout-notice__list">
             {checkoutNotice.points.map((point, i) => (
-              <li key={i}>{settingsCopy(point, settings)}</li>
+              <li key={i}>{settingsCopy(t.copy(point), settings)}</li>
             ))}
           </ul>
         </section>
@@ -382,41 +390,44 @@ export default function CheckoutPage() {
           <div className="checkout-main">
             {/* Step 1 — date */}
             <div className="checkout-section">
-              <h2 className="checkout-section__title">Choose your event date</h2>
+              <h2 className="checkout-section__title">{t("Choose your event date")}</h2>
               <DayPicker
                 mode="single"
                 selected={selectedDate}
                 onSelect={handleSelectDate}
                 disabled={{ before: startOfToday() }}
                 weekStartsOn={0}
+                locale={t.lang === "es" ? dayPickerEs : undefined}
               />
               <div className="checkout-avail" role="status" aria-live="polite">
-                {availStatus === "loading" && <p>Checking availability…</p>}
-                {availStatus === "error" && <p className="checkout-avail--bad">{availError}</p>}
+                {availStatus === "loading" && <p>{t("Checking availability…")}</p>}
+                {availStatus === "error" && <p className="checkout-avail--bad">{t(availError)}</p>}
                 {availStatus === "loaded" &&
                   avail &&
                   (avail.bookable ? (
                     <p className="checkout-avail--good">
-                      Everything in your cart is available on {formatDateLong(avail.date)}.
+                      {t("Everything in your cart is available on {date}.", { date: formatDateLong(avail.date, t.lang) })}
                     </p>
                   ) : (
                     <div className="checkout-avail--bad">
                       {!avail.dayBookable ? (
                         <p>
-                          {formatDateLong(avail.date)} is unavailable for delivery. Please choose
-                          another date.
+                          {t("{date} is unavailable for delivery. Please choose another date.", {
+                            date: formatDateLong(avail.date, t.lang),
+                          })}
                         </p>
                       ) : (
                         <>
                           <p>
-                            Some items aren’t available on {formatDateLong(avail.date)} in the quantity
-                            you selected. Try another date, reduce quantities, or call us.
+                            {t("Some items aren’t available on {date} in the quantity you selected. Try another date, reduce quantities, or call us.", {
+                              date: formatDateLong(avail.date, t.lang),
+                            })}
                           </p>
                           <ul>
                             {avail.lines
                               .filter((l) => !l.ok)
                               .map((l) => (
-                                <li key={l.slug}>{l.name}</li>
+                                <li key={l.slug}>{t(l.name)}</li>
                               ))}
                           </ul>
                         </>
@@ -428,14 +439,14 @@ export default function CheckoutPage() {
 
             {/* Step 2 — delivery windows */}
             <div className="checkout-section">
-              <h2 className="checkout-section__title">Delivery &amp; pickup</h2>
+              <h2 className="checkout-section__title">{t("Delivery & pickup")}</h2>
               <p className="checkout-hint">
-                What is the latest you need us to be there by and what is the earliest we can come and pick up your equipment?
-                These are preferences, <strong>we’ll call to confirm exact times</strong>.
+                {t("What is the latest you need us to be there by and what is the earliest we can come and pick up your equipment? These are preferences,")}{" "}
+                <strong>{t("we’ll call to confirm exact times")}</strong>.
               </p>
               <div className="checkout-fields">
                 <label className="checkout-field">
-                  <span>Latest drop-off time needed</span>
+                  <span>{t("Latest drop-off time needed")}</span>
                   <select value={form.dropoffLatest} onChange={update("dropoffLatest")} required>
                     {DROPOFF_OPTIONS.map((t) => (
                       <option key={t.value} value={t.value}>
@@ -445,7 +456,7 @@ export default function CheckoutPage() {
                   </select>
                 </label>
                 <label className="checkout-field">
-                  <span>Earliest pickup time</span>
+                  <span>{t("Earliest pickup time")}</span>
                   <select value={form.pickupEarliest} onChange={update("pickupEarliest")} required>
                     {PICKUP_OPTIONS.map((t) => (
                       <option key={t.value} value={t.value}>
@@ -457,41 +468,41 @@ export default function CheckoutPage() {
               </div>
               <label className="checkout-checkbox">
                 <input type="checkbox" checked={form.pickupSameDay} onChange={update("pickupSameDay")} />
-                <span>Same-day pickup if possible (6-8 PM)</span>
+                <span>{t("Same-day pickup if possible (6-8 PM)")}</span>
               </label>
             </div>
 
             {/* Step 3 — details */}
             <div className="checkout-section">
-              <h2 className="checkout-section__title">Your details</h2>
+              <h2 className="checkout-section__title">{t("Your details")}</h2>
               <div className="checkout-fields">
                 <label className="checkout-field checkout-field--wide">
-                  <span>Full name</span>
+                  <span>{t("Full name")}</span>
                   <input type="text" autoComplete="name" value={form.name} onChange={update("name")} required />
                 </label>
                 <label className="checkout-field">
-                  <span>Email</span>
+                  <span>{t("Email")}</span>
                   <input type="email" autoComplete="email" value={form.email} onChange={update("email")} required />
                 </label>
                 <label className="checkout-field">
-                  <span>Phone</span>
+                  <span>{t("Phone")}</span>
                   <input type="tel" autoComplete="tel" value={form.phone} onChange={update("phone")} required />
                 </label>
                 <p className="checkout-hint checkout-field--wide">
-                  We save your details as you go, so if you don’t finish booking we may reach out to help.
+                  {t("We save your details as you go, so if you don’t finish booking we may reach out to help.")}
                 </p>
                 <label className="checkout-field checkout-field--wide">
-                  <span>Street address</span>
+                  <span>{t("Street address")}</span>
                   <input type="text" autoComplete="address-line1" value={form.street} onChange={update("street")} required />
                 </label>
                 <label className="checkout-field">
                   <span>
-                    Apt / Unit <span className="checkout-optional">(optional)</span>
+                    {t("Apt / Unit")} <span className="checkout-optional">{t("(optional)")}</span>
                   </span>
                   <input type="text" autoComplete="address-line2" value={form.unit} onChange={update("unit")} />
                 </label>
                 <label className="checkout-field">
-                  <span>City</span>
+                  <span>{t("City")}</span>
                   <input
                     type="text"
                     list="service-cities"
@@ -507,11 +518,11 @@ export default function CheckoutPage() {
                   </datalist>
                 </label>
                 <label className="checkout-field">
-                  <span>State</span>
+                  <span>{t("State")}</span>
                   <input type="text" autoComplete="address-level1" maxLength={2} value={form.state} onChange={updateState} required />
                 </label>
                 <label className="checkout-field">
-                  <span>ZIP code</span>
+                  <span>{t("ZIP code")}</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -523,12 +534,12 @@ export default function CheckoutPage() {
                     required
                   />
                   {form.zip !== "" && !zipOk && (
-                    <span className="checkout-field__error">Enter a 5-digit ZIP.</span>
+                    <span className="checkout-field__error">{t("Enter a 5-digit ZIP.")}</span>
                   )}
                 </label>
                 <label className="checkout-field checkout-field--wide">
                   <span>
-                    Delivery notes <span className="checkout-optional">(optional)</span>
+                    {t("Delivery notes")} <span className="checkout-optional">{t("(optional)")}</span>
                   </span>
                   <textarea
                     rows={2}
@@ -542,7 +553,7 @@ export default function CheckoutPage() {
 
             {/* Step 4 — payment option */}
             <div className="checkout-section">
-              <h2 className="checkout-section__title">Payment</h2>
+              <h2 className="checkout-section__title">{t("Payment")}</h2>
               <div className="checkout-payopts">
                 <label className={`checkout-payopt ${paymentMode === "FULL" ? "is-selected" : ""}`}>
                   <input
@@ -552,7 +563,7 @@ export default function CheckoutPage() {
                     checked={paymentMode === "FULL"}
                     onChange={() => setPaymentMode("FULL")}
                   />
-                  <span className="checkout-payopt__title">Pay in full now</span>
+                  <span className="checkout-payopt__title">{t("Pay in full now")}</span>
                   <span className="checkout-payopt__amount">{formatCents(totalCents)}</span>
                 </label>
                 <label className={`checkout-payopt ${paymentMode === payLaterMode ? "is-selected" : ""}`}>
@@ -569,7 +580,9 @@ export default function CheckoutPage() {
                     {depositCents == null ? "…" : formatCents(depositCents)}
                   </span>
                   <span className="checkout-payopt__sub">
-                    {depositCents == null ? "…" : formatCents(totalCents - depositCents)} balance collected on delivery
+                    {depositCents == null
+                      ? "…"
+                      : t("{amount} balance collected on delivery", { amount: formatCents(totalCents - depositCents) })}
                   </span>
                 </label>
               </div>
@@ -578,12 +591,12 @@ export default function CheckoutPage() {
 
           {/* Summary */}
           <aside className="checkout-summary">
-            <h2 className="checkout-summary__title">Order summary</h2>
+            <h2 className="checkout-summary__title">{t("Order summary")}</h2>
             <ul className="checkout-summary__list">
               {items.map((i) => (
                 <li key={`${i.kind}:${i.slug}`}>
                   <span className="checkout-summary__item">
-                    <span className="checkout-summary__item-name">{i.name}</span>
+                    <span className="checkout-summary__item-name">{t(i.name)}</span>
                     <span className="checkout-summary__item-calc">
                       {i.quantity} × {formatCents(i.unitPriceCents)}
                     </span>
@@ -595,26 +608,26 @@ export default function CheckoutPage() {
 
             <div className="checkout-summary__lines">
               <div className="checkout-summary__line">
-                <span>Subtotal</span>
+                <span>{t("Subtotal")}</span>
                 <span>{formatCents(subtotal)}</span>
               </div>
               <div className="checkout-summary__line">
-                <span>Delivery</span>
+                <span>{t("Delivery")}</span>
                 <span>
-                  {quoteStatus === "idle" && <span className="checkout-summary__muted">enter address</span>}
-                  {quoteStatus === "loading" && <span className="checkout-summary__muted">calculating…</span>}
-                  {quoteStatus === "error" && <span className="checkout-avail--bad">check address</span>}
+                  {quoteStatus === "idle" && <span className="checkout-summary__muted">{t("enter address")}</span>}
+                  {quoteStatus === "loading" && <span className="checkout-summary__muted">{t("calculating…")}</span>}
+                  {quoteStatus === "error" && <span className="checkout-avail--bad">{t("check address")}</span>}
                   {quoteStatus === "loaded" &&
                     (quote?.serviceable ? (
-                      deliveryFeeCents === 0 ? "Free" : formatCents(deliveryFeeCents)
+                      deliveryFeeCents === 0 ? t("Free") : formatCents(deliveryFeeCents)
                     ) : (
-                      <span className="checkout-avail--bad">call us</span>
+                      <span className="checkout-avail--bad">{t("call us")}</span>
                     ))}
                 </span>
               </div>
               {smallOrderFeeCents > 0 && (
                 <div className="checkout-summary__line">
-                  <span>Small order fee</span>
+                  <span>{t("Small order fee")}</span>
                   <span>{formatCents(smallOrderFeeCents)}</span>
                 </div>
               )}
@@ -623,24 +636,24 @@ export default function CheckoutPage() {
             {quoteStatus === "loaded" && quote && !quote.serviceable && (
               <p className="checkout-summary__error">
                 {quote.reason === "too_far"
-                  ? `That address is outside our delivery area. Please call ${business.phone} to book.`
-                  : "We couldn't verify that address. Please double-check it, or call us to book."}
+                  ? t("That address is outside our delivery area. Please call {phone} to book.", { phone: business.phone })
+                  : t("We couldn't verify that address. Please double-check it, or call us to book.")}
               </p>
             )}
             {quoteStatus === "error" && (
               <p className="checkout-summary__error">
-                Couldn't check delivery for that address. Please verify it or call us.
+                {t("Couldn't check delivery for that address. Please verify it or call us.")}
               </p>
             )}
 
             <div className="checkout-summary__discount">
               {discountStatus === "applied" && discount ? (
                 <div className="checkout-summary__line">
-                  <span>Discount ({discount.code})</span>
+                  <span>{t("Discount ({code})", { code: discount.code })}</span>
                   <span>
                     −{formatCents(discountCents)}{" "}
                     <button type="button" className="checkout-summary__discount-remove" onClick={clearDiscount}>
-                      remove
+                      {t("remove")}
                     </button>
                   </span>
                 </div>
@@ -650,7 +663,7 @@ export default function CheckoutPage() {
                     type="text"
                     value={discountInput}
                     onChange={(e) => setDiscountInput(e.target.value.toUpperCase())}
-                    placeholder="Discount code"
+                    placeholder={t("Discount code")}
                     disabled={discountStatus === "loading"}
                   />
                   <button
@@ -659,7 +672,7 @@ export default function CheckoutPage() {
                     onClick={applyDiscount}
                     disabled={!discountInput.trim() || discountStatus === "loading"}
                   >
-                    {discountStatus === "loading" ? "Checking…" : "Apply"}
+                    {discountStatus === "loading" ? t("Checking…") : t("Apply")}
                   </button>
                 </div>
               )}
@@ -670,23 +683,23 @@ export default function CheckoutPage() {
 
             {taxRateBps ? (
               <div className="checkout-summary__line">
-                <span>Sales tax ({formatTaxRate(taxRateBps)})</span>
+                <span>{t("Sales tax ({rate})", { rate: formatTaxRate(taxRateBps) })}</span>
                 <span>{formatCents(taxCents)}</span>
               </div>
             ) : (
               <div className="checkout-summary__line">
-                <span>Sales tax</span>
-                <span className="checkout-summary__muted">enter address</span>
+                <span>{t("Sales tax")}</span>
+                <span className="checkout-summary__muted">{t("enter address")}</span>
               </div>
             )}
 
             <div className="checkout-summary__row">
-              <span>Due now</span>
+              <span>{t("Due now")}</span>
               <span className="checkout-summary__amount">{formatCents(payNowCents)}</span>
             </div>
             {balanceCents > 0 && (
               <p className="checkout-summary__note">
-                {formatCents(balanceCents)} balance collected on delivery.
+                {t("{amount} balance collected on delivery.", { amount: formatCents(balanceCents) })}
               </p>
             )}
 
@@ -700,42 +713,43 @@ export default function CheckoutPage() {
               disabled={!canContinue}
             >
               {paymentMode === "RESERVE"
-                ? submitting ? "Reserving…" : "Reserve my date"
-                : submitting ? "Redirecting…" : "Continue to payment"}
+                ? submitting ? t("Reserving…") : t("Reserve my date")
+                : submitting ? t("Redirecting…") : t("Continue to payment")}
             </Button>
             <p className="checkout-summary__legal">
-              By booking you agree to our <Link to="/privacy">Privacy Policy</Link>.
+              {t("By booking you agree to our")} <Link to="/privacy">{t("Privacy Policy")}</Link>.
             </p>
             {!canContinue && !submitting && (
               <p className="checkout-summary__hint">
-                Pick an available date and fill in your details to continue.
+                {t("Pick an available date and fill in your details to continue.")}
               </p>
             )}
             <Link to="/cart" className="checkout-summary__back">
               <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
                 <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              Back to cart
+              {t("Back to cart")}
             </Link>
           </aside>
         </form>
 
         <ConfirmDialog
           open={confirmingReserve}
-          title="Confirm your reservation"
-          confirmLabel={submitting ? "Reserving…" : "Confirm reservation"}
+          title={t("Confirm your reservation")}
+          confirmLabel={submitting ? t("Reserving…") : t("Confirm reservation")}
+          cancelLabel={t("Go back")}
           busy={submitting}
           onConfirm={placeBooking}
           onCancel={() => setConfirmingReserve(false)}
         >
           <p>
-            You’re booking your rentals for{" "}
-            <strong>{selectedDate ? formatDateLong(toISODate(selectedDate)) : ""}</strong>, delivered to{" "}
-            {form.unit ? `${form.street}, ${form.unit}` : form.street}, {form.city}.
+            {t("You’re booking your rentals for")}{" "}
+            <strong>{selectedDate ? formatDateLong(toISODate(selectedDate), t.lang) : ""}</strong>
+            {t(", delivered to")} {form.unit ? `${form.street}, ${form.unit}` : form.street}, {form.city}.
           </p>
           <p>
-            Nothing is charged now. <strong>{formatCents(totalCents)}</strong> is due on delivery, and we’ll call
-            you to confirm delivery and pickup times.
+            {t("Nothing is charged now.")} <strong>{formatCents(totalCents)}</strong>{" "}
+            {t("is due on delivery, and we’ll call you to confirm delivery and pickup times.")}
           </p>
         </ConfirmDialog>
       </Container>

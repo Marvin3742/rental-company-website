@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import Header from "./Header";
 import Footer from "./Footer";
 import CartToast from "../ui/CartToast";
+import MobileContactBar from "./MobileContactBar";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -22,6 +23,7 @@ export default function Layout() {
       </main>
       <Footer />
       <CartToast />
+      <MobileContactBar />
     </>
   );
 }

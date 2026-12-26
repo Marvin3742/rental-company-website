@@ -5,6 +5,7 @@ import Container from "../ui/Container";
 import { business, nav, features } from "../../data/content";
 import { telHref, formatPhone } from "../../lib/format";
 import { useCart, selectCount } from "../../store/cart";
+import { useT, useLang } from "../../lib/i18n";
 import "./Header.css";
 
 const NAV = nav.links.filter((l) => l.to !== "/gallery" || features.showGallery);
@@ -13,6 +14,8 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const cartCount = useCart(selectCount);
+  const t = useT();
+  const setLang = useLang((s) => s.setLang);
 
   // Close the mobile menu on navigation. Adjusting state during render in
   // response to a changed value is React's recommended pattern (no effect needed).
@@ -27,13 +30,13 @@ export default function Header() {
   return (
     <header className={clsx("site-header", isHome && "site-header--over-hero")}>
       <Container className="site-header__inner">
-        <Link to="/" className="site-header__brand" aria-label={`${business.name} home`}>
+        <Link to="/" className="site-header__brand" aria-label={t("{name} home", { name: business.name })}>
           <img src="/images/Solimar.webp" alt="" className="site-header__logo" />
         </Link>
 
         <nav
           className={clsx("site-header__nav", open && "is-open")}
-          aria-label="Primary"
+          aria-label={t("Primary")}
         >
           <ul>
             {NAV.map((item) => (
@@ -45,7 +48,7 @@ export default function Header() {
                     clsx("site-header__nav-link", isActive && "is-active")
                   }
                 >
-                  {item.label}
+                  {t(item.label)}
                 </NavLink>
               </li>
             ))}
@@ -56,10 +59,30 @@ export default function Header() {
           <span>{formatPhone(business.phone)}</span>
         </a>
 
+        <div className="site-header__lang" role="group" aria-label="Language / Idioma">
+          {[
+            ["en", "English"],
+            ["es", "Español"],
+          ].map(([code, label]) => (
+            <button
+              key={code}
+              type="button"
+              lang={code}
+              className={clsx("site-header__lang-btn", t.lang === code && "is-active")}
+              aria-pressed={t.lang === code}
+              onClick={() => setLang(code)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <Link
           to="/cart"
           className="site-header__cart"
-          aria-label={`Cart${cartCount ? `, ${cartCount} item${cartCount === 1 ? "" : "s"}` : ", empty"}`}
+          aria-label={
+            cartCount === 0 ? t("Cart, empty") : cartCount === 1 ? t("Cart, 1 item") : t("Cart, {n} items", { n: cartCount })
+          }
         >
           <span className="site-header__cart-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -74,7 +97,7 @@ export default function Header() {
         <button
           type="button"
           className="site-header__toggle"
-          aria-label={open ? "Close menu" : "Open menu"}
+          aria-label={open ? t("Close menu") : t("Open menu")}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
