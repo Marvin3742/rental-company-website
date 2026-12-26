@@ -72,15 +72,14 @@ const ES = {
   each: "unidad",
   "20×30 Premium Frame Tent": "Carpa Premium de estructura 20×30",
   "20×20 Premium Frame Tent": "Carpa Premium de estructura 20×20",
-  "600 sqft tent, seating for up to 76 guests. Setup & breakdown included.":
-    "Carpa de 600 pies², con lugar para hasta 76 invitados sentados. Incluye instalación y desmontaje.",
-  "400 sqft tent, seating for up to 54 guests. Setup & breakdown included.":
-    "Carpa de 400 pies², con lugar para hasta 54 invitados sentados. Incluye instalación y desmontaje.",
+  "Seats up to 72 guests. Tent only.": "Para hasta 72 invitados sentados. Solo la carpa.",
+  "Seats up to 54 guests. Tent only.": "Para hasta 54 invitados sentados. Solo la carpa.",
   "6FT White Folding Table": "Mesa plegable blanca de 6 pies",
   "8FT White Folding Table": "Mesa plegable blanca de 8 pies",
   "Seats 6-8 guests": "Para 6 a 8 personas",
   "Seats 8-10 guests": "Para 8 a 10 personas",
   "Plastic Folding Chairs": "Sillas plegables de plástico",
+  "Clean and in good condition.": "Limpias y en buen estado.",
   "35FT Cayman Shark Attack Dual Lane Slip N Slide": "Tobogán acuático doble Cayman Shark Attack de 35 pies (Slip N Slide)",
   "35ft L x 9.4ft W x 13ft H": "35 pies de largo x 9.4 de ancho x 13 de alto",
   "18FT Baja Splash Dual Lane Waterslide": "Tobogán acuático doble Baja Splash de 18 pies",
