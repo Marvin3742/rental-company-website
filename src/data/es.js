@@ -22,6 +22,7 @@ const ES = {
   "Call us to book": "Llámenos para reservar",
   "Mon–Sun, 8am–7pm": "Lun–Dom, 8am–7pm",
   "Contact us": "Contáctenos",
+  Close: "Cerrar",
   "Call us": "Llámenos",
   "Text us": "Escríbanos",
   "Call to Book": "Llame para reservar",

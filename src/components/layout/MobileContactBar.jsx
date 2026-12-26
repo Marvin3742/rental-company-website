@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { business } from "../../data/content";
 import { telHref } from "../../lib/format";
@@ -11,34 +12,50 @@ const PhoneIcon = () => (
   </svg>
 );
 
-const ChatIcon = () => (
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+const ChatIcon = ({ size = 16 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1.1-4.2A8.4 8.4 0 1 1 21 11.5z" />
   </svg>
 );
 
-// Phones only, rentals page only: one small navy "Call us | Text us" pill,
-// centered at the bottom of the screen. Taps on the call link are tracked (and
-// count as an Ads call conversion) by the delegated tel: listener in analytics.js.
+// Phones only, rentals page only: a small round chat button in the bottom-right
+// corner that opens "Call us" / "Text us". Taps on the call link are tracked
+// (and count as an Ads call conversion) by the delegated tel: listener in
+// analytics.js.
 export default function MobileContactBar() {
   const { pathname } = useLocation();
   const t = useT();
+  const [open, setOpen] = useState(false);
   if (!pathname.startsWith("/rentals")) return null;
   const digits = business.phone.replace(/\D/g, "");
   return (
     <div className="mobile-contact" role="complementary" aria-label={t("Contact us")}>
-      <a className="mobile-contact__btn" href={telHref(business.phone)} data-track-location="sticky">
-        <PhoneIcon />
-        {t("Call us")}
-      </a>
-      <a
-        className="mobile-contact__btn"
-        href={`sms:+1${digits}`}
-        onClick={() => trackEvent("sms_click", { link_location: "sticky" })}
+      {open && (
+        <div className="mobile-contact__menu" id="mobile-contact-menu">
+          <a className="mobile-contact__btn" href={telHref(business.phone)} data-track-location="sticky">
+            <PhoneIcon />
+            {t("Call us")}
+          </a>
+          <a
+            className="mobile-contact__btn"
+            href={`sms:+1${digits}`}
+            onClick={() => trackEvent("sms_click", { link_location: "sticky" })}
+          >
+            <ChatIcon />
+            {t("Text us")}
+          </a>
+        </div>
+      )}
+      <button
+        type="button"
+        className="mobile-contact__toggle"
+        aria-expanded={open}
+        aria-controls="mobile-contact-menu"
+        aria-label={open ? t("Close") : t("Contact us")}
+        onClick={() => setOpen((o) => !o)}
       >
-        <ChatIcon />
-        {t("Text us")}
-      </a>
+        {open ? <span aria-hidden="true">×</span> : <ChatIcon size={22} />}
+      </button>
     </div>
   );
 }

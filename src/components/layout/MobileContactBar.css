@@ -3,44 +3,65 @@
 }
 
 @media (max-width: 899px) {
-  /* One small navy pill, centered at the bottom: Call us | Text us. */
+  /* A small round chat button in the bottom-right corner; tapping it opens
+     Call us / Text us above it. */
   .mobile-contact {
     position: fixed;
-    left: 50%;
+    right: var(--space-3);
     bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
     z-index: 40;
     display: flex;
-    transform: translateX(-50%);
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-deep);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-    overflow: hidden;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
+  }
+
+  .mobile-contact__menu {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
   }
 
   .mobile-contact__btn {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 7px 13px;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-deep);
     color: #fff;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
     line-height: 1.2;
     white-space: nowrap;
     text-decoration: none;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
   }
 
-  .mobile-contact__btn + .mobile-contact__btn {
-    border-left: 1px solid rgba(255, 255, 255, 0.3);
+  .mobile-contact__toggle {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: #fff;
+    font-size: 1.75rem;
+    line-height: 1;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
   }
 
-  /* Room so the pill never covers the end of the page. */
+  /* Room so the button never covers the end of the page. */
   body:has(.mobile-contact) {
-    padding-bottom: 52px;
+    padding-bottom: 64px;
   }
 
-  /* Cart toasts sit above the pill. */
+  /* Cart toasts sit above the button. */
   body:has(.mobile-contact) .cart-toast-host {
-    bottom: 60px;
+    bottom: 72px;
   }
 }
