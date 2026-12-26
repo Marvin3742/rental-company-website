@@ -59,23 +59,26 @@ export default function Header() {
           <span>{formatPhone(business.phone)}</span>
         </a>
 
-        <div className="site-header__lang" role="group" aria-label="Language / Idioma">
-          {[
-            ["en", "English"],
-            ["es", "Español"],
-          ].map(([code, label]) => (
-            <button
-              key={code}
-              type="button"
-              lang={code}
-              className={clsx("site-header__lang-btn", t.lang === code && "is-active")}
-              aria-pressed={t.lang === code}
-              onClick={() => setLang(code)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* Not on the home page, where it crowded the hero. */}
+        {!isHome && (
+          <div className="site-header__lang" role="group" aria-label="Language / Idioma">
+            {[
+              ["en", "English"],
+              ["es", "Español"],
+            ].map(([code, label]) => (
+              <button
+                key={code}
+                type="button"
+                lang={code}
+                className={clsx("site-header__lang-btn", t.lang === code && "is-active")}
+                aria-pressed={t.lang === code}
+                onClick={() => setLang(code)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <Link
           to="/cart"
